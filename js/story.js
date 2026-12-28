@@ -111,36 +111,37 @@ function eveNightTick(){const q=eveNight,box=$('eveDark'),d=q?clock-q.at:-1;if(b
  if(q.reset&&d>=EVE_FADE){const f=q.reset;q.reset=null;f();sfx('rewind',eveSong(eveNow()))}}
 /* 有字的黑畫面（故事開頭、每一輪結束的回顧）：變黑之後，rows 一列一列浮出來，全部跑完才出現往下走的按鈕（go），中途點畫面不會跳過，也不放提示（專案主人決定的）。電腦按 Esc 可以直接跳過。
    gap 是隔幾秒出來一列，某一列要停久一點就給它 hold；有 solo 的列輪流出現在同一個位置，換下一列就收起來；after 是看完後馬上要做的事，畫面會留著黑的；沒有 after 就慢慢亮起來。skip 是按 Esc 時做的事，平常跟 after 一樣，有下一頁時要另外給，才會連下一頁一起跳過；jump 是第幾列，有給就在右上角放「略過」，按了直接看那一列（只有人物介紹有，專案主人要的）；dark 是接著上一頁，一開始就是黑的 */
+const EVE_LEAD=.4; /* 變黑之後，隔幾秒出來第一句 */
 let eveIntro=null;
 function eveCurtain({name,time,rows,gap,go,cls='',after=null,skip=after,jump=0,dark=false}){const box=$('eveOpen');eveIntro={at:clock-(dark?EVE_FADE:0),out:0,gap,after,skip};box.className=cls;box.setAttribute('aria-label',name);$('eveOpenTime').textContent=time;let sum=0;for(const e of rows){e.base=e.className;e.from=sum;sum+=e.hold||gap}eveIntro.total=sum;eveIntro.jump=jump?rows[jump].from:0;$('eveOpenText').replaceChildren(...rows);$('eveOpenNext').textContent=go;$('eveOpenNext').disabled=true;eveIntroTick();if(!box.open)show('eveOpen');box.scrollTop=0}
-const eveIntroAll=q=>clock-q.at>=EVE_FADE+.6+q.total;
+const eveIntroAll=q=>clock-q.at>=EVE_FADE+EVE_LEAD+q.total;
 function eveIntroTick(){const q=eveIntro,box=$('eveOpen');if(!q)return;if(q.at<clock&&!box.open){eveIntro=null;if(q.skip)q.skip();return}
- const d=clock-q.at,all=eveIntroAll(q),no=!q.jump||d<EVE_FADE+.6||d>=EVE_FADE+.6+q.jump;if($('eveOpenSkip').hidden!==no)$('eveOpenSkip').hidden=no;[...$('eveOpenText').children].forEach(e=>{const on=(e.base+(d-EVE_FADE-.6>=e.from&&!(e.solo&&d-EVE_FADE-.6>=e.from+e.hold)?' on':'')).trim();if(e.className!==on)e.className=on});const b=$('eveOpenNext');if(all&&b.disabled&&!q.out){b.disabled=false;b.focus({preventScroll:true})}
+ const d=clock-q.at,all=eveIntroAll(q),no=!q.jump||d<EVE_FADE+.6||d>=EVE_FADE+EVE_LEAD+q.jump;if($('eveOpenSkip').hidden!==no)$('eveOpenSkip').hidden=no;[...$('eveOpenText').children].forEach(e=>{const on=(e.base+(d-EVE_FADE-EVE_LEAD>=e.from&&!(e.solo&&d-EVE_FADE-EVE_LEAD>=e.from+e.hold)?' on':'')).trim();if(e.className!==on)e.className=on});const b=$('eveOpenNext');if(all&&b.disabled&&!q.out){b.disabled=false;b.focus({preventScroll:true})}
  box.style.opacity=String(q.out?Math.max(0,1-(clock-q.out)/EVE_WAKE):Math.min(1,d/EVE_FADE));if(q.out&&clock-q.out>=EVE_WAKE){eveIntro=null;box.close()}}
-$('eveOpenSkip').onclick=()=>{const q=eveIntro;if(!q||!q.jump||$('eveOpenSkip').hidden)return;q.at=clock-EVE_FADE-.6-q.jump;eveIntroTick()};
+$('eveOpenSkip').onclick=()=>{const q=eveIntro;if(!q||!q.jump||$('eveOpenSkip').hidden)return;q.at=clock-EVE_FADE-EVE_LEAD-q.jump;eveIntroTick()};
 $('eveOpenNext').onclick=()=>{const q=eveIntro;if(!q||q.out||!eveIntroAll(q))return;if(q.after){eveIntro=null;q.after();if(!eveIntro)$('eveOpen').close();return}else q.out=clock;eveIntroTick()};
 /* 故事開頭：從第一句到信封一都是黑畫面，一頁接一頁，中間不亮起來。情境 → 嫌疑人 → LuLu 開口 → 你是誰 → 信封一，收好信封才亮。
    進度記在 open、card（你是誰）、env（信封一），重新整理會從那一頁接著說。電腦按 Esc 跳到下一段 */
 const eveRows=(a,key=-1)=>a.map((s,i)=>el('p',{textContent:s,className:i===key?'eveKey':''}));
 const eveTurn=step=>()=>{eveGo(step);EVE_STEP[step](eveNow(),true)};
-const evePrologue=()=>eveCurtain({name:'故事開頭',time:'23:00',rows:eveRows(EVE_PROLOGUE),gap:1.6,go:'今晚有誰？',skip:()=>eveGo('card'),after:eveWhoIsWho});
-const eveTellLulu=()=>eveCurtain({name:'LuLu 開口',time:'',rows:[...eveRows(EVE_TELL.lulu.slice(0,2)),el('div',{className:'eveFaceBig'},faceOf('lulu')),...eveRows(EVE_TELL.lulu.slice(2),EVE_TELL.lulu.length-3)],gap:1.6,go:'第 8 次？',cls:'eveTell eveLulu',dark:true,skip:()=>eveGo('card'),after:eveTurn('card')});
-const eveTellYou=dark=>eveCurtain({name:'你是誰',time:'',rows:[...eveRows(EVE_TELL.you),...EVE_GOAL.map(([a,b])=>el('div',{className:'eveGoal'},el('b',{textContent:a}),el('span',{textContent:b}))),...eveRows([EVE_TELL.care])],gap:1.5,go:'拆信封一',cls:'eveTell',dark,skip:()=>eveGo('env'),after:eveTurn('env')});
-const eveTellLetter=dark=>{eveShown='env'+eveNow().lap;eveCurtain({name:'信封一',time:'',rows:[el('h2',{textContent:'信封一'}),...eveRows([...EVE_ENVELOPE[0].split(/(?<=。)|\n+/).filter(s=>s.trim()),EVE_TELL.letter],-1)],gap:1.8,go:'收好了',cls:'eveTell eveLetter',dark})};
+const evePrologue=()=>eveCurtain({name:'故事開頭',time:'23:00',rows:eveRows(EVE_PROLOGUE),gap:1.1,go:'今晚有誰？',skip:()=>eveGo('card'),after:eveWhoIsWho});
+const eveTellLulu=()=>eveCurtain({name:'LuLu 開口',time:'',rows:[...eveRows(EVE_TELL.lulu.slice(0,2)),el('div',{className:'eveFaceBig'},faceOf('lulu')),...eveRows(EVE_TELL.lulu.slice(2),EVE_TELL.lulu.length-3)],gap:1.1,go:'第 8 次？',cls:'eveTell eveLulu',dark:true,skip:()=>eveGo('card'),after:eveTurn('card')});
+const eveTellYou=dark=>eveCurtain({name:'你是誰',time:'',rows:[...eveRows(EVE_TELL.you),...EVE_GOAL.map(([a,b])=>el('div',{className:'eveGoal'},el('b',{textContent:a}),el('span',{textContent:b}))),...eveRows([EVE_TELL.care])],gap:1.1,go:'拆信封一',cls:'eveTell',dark,skip:()=>eveGo('env'),after:eveTurn('env')});
+const eveTellLetter=dark=>{eveShown='env'+eveNow().lap;eveCurtain({name:'信封一',time:'',rows:[el('h2',{textContent:'信封一'}),...eveRows([...EVE_ENVELOPE[0].split(/(?<=。)|\n+/).filter(s=>s.trim()),EVE_TELL.letter],-1)],gap:1.3,go:'收好了',cls:'eveTell eveLetter',dark})};
 /* 開頭第二頁：像指認嫌疑人，一次一個。先是黑影，亮了才看到臉，再浮出一句話（EVE_SUSPECT）。最後九個人排在一起。稱號用 EVE_ALIAS，一個人一個 */
 const EVE_MUG=3.2;
 const eveMug=(r,i)=>Object.assign(el('div',{className:'eveMug'},el('small',{textContent:`嫌疑人 ${i+1}／${EVE_WHO.length}`}),el('i',{},faceOf(r)),el('div',{},el('b',{textContent:CAST[r].n}),el('span',{textContent:EVE_ALIAS[r]}),el('q',{textContent:EVE_SUSPECT[r]}))),{hold:EVE_MUG,solo:true});
 const eveWhoIsWho=()=>eveCurtain({name:'人物介紹',time:'',rows:[el('h2',{textContent:'今晚在民宿的人'}),...EVE_WHO.map(eveMug),
- el('div',{className:'eveLineup'},el('div',{},...EVE_WHO.map(r=>el('div',{},faceOf(r),el('b',{textContent:CAST[r].n})))),el('p',{className:'eveKey',textContent:EVE_LINEUP}))],gap:1.6,go:'然後……',cls:'eveMeet',jump:EVE_WHO.length+1,dark:true,skip:()=>eveGo('card'),after:eveTellLulu});
+ el('div',{className:'eveLineup'},el('div',{},...EVE_WHO.map(r=>el('div',{},faceOf(r),el('b',{textContent:CAST[r].n})))),el('p',{className:'eveKey',textContent:EVE_LINEUP}))],gap:1.1,go:'然後……',cls:'eveMeet',jump:EVE_WHO.length+1,dark:true,skip:()=>eveGo('card'),after:eveTellLulu});
 /* 一輪結束的黑畫面。第一輪有兩頁：先說關鍵線索，再列玩家查到的 */
 function eveRoundEnd(o,after){if(o.round!==1)return eveRecap(o,after);
- eveCurtain({name:'關鍵線索',time:'23:59',rows:EVE_KEY.map((s,i)=>el('p',{textContent:s,className:i===EVE_KEY.length-1?'eveKey':''})),gap:1.3,go:'看查到的線索',after:()=>eveRecap(o,after,true),skip:after})}
+ eveCurtain({name:'關鍵線索',time:'23:59',rows:EVE_KEY.map((s,i)=>el('p',{textContent:s,className:i===EVE_KEY.length-1?'eveKey':''})),gap:.9,go:'看查到的線索',after:()=>eveRecap(o,after,true),skip:after})}
 /* 回顧：第一輪是得到的線索，第二輪是有嫌疑的人。在 LuLu 把沒看的東西收進線索本之前做，所以列的都是玩家自己查到的 */
 function eveRecap(o,after,dark=false){const row=(...kids)=>el('div',{className:'eveSeen'},...kids),line=(a,b)=>el('div',{},el('b',{textContent:a}),el('span',{textContent:b})),rows=[];
  if(o.round===1){const all=Object.keys(EVE_CLUE).filter(id=>EVE_CLUE[id].r===1&&id!=='flow'),got=all.filter(eveHas),said=EVE_WHO.flatMap(r=>EVE_ASK[r]).filter(q=>eveHas(q.id)).length,left=all.length-got.length;
   rows.push(...got.map(id=>row(line(EVE_CLUE[id].n,EVE_CLUE[id].k))),el('p',{textContent:said?`還問到 ${said} 則證詞。`:'還沒有問到證詞。'}));if(left)rows.push(el('p',{className:'hint',textContent:`沒看到的 ${left} 件，LuLu 會收進線索本。`}))}
  else{for(const r of eveSuspects(o))rows.push(row(faceOf(r[0]),line(CAST[r[0]].n,r[1])));rows.push(el('p',{className:'hint',textContent:rows.length?'可疑，不代表就是。每個人都有秘密。':'還沒有查到誰可疑。多問幾個人看看。'}))}
- eveCurtain({name:o.round===1?'第一輪回顧':'第二輪回顧',time:'23:59',rows:[el('h2',{textContent:o.round===1?'第一輪，得到的線索':'第二輪，有嫌疑的人'}),...rows],gap:.45,go:'回到 23:00',cls:'recap',after,dark})}
+ eveCurtain({name:o.round===1?'第一輪回顧':'第二輪回顧',time:'23:59',rows:[el('h2',{textContent:o.round===1?'第一輪，得到的線索':'第二輪，有嫌疑的人'}),...rows],gap:.3,go:'回到 23:00',cls:'recap',after,dark})}
 /* 有疑點、還沒被玩家劃掉的人。圓桌討論時說的那個人一定會列 */
 const eveSuspects=o=>EVE_WHO.map(r=>[r,o.says===r?'你覺得這個人早就記得':o.off.includes(r)?'':(EVE_DOUBT[r].find(([id])=>eveHas(id))||['',''])[1]]).filter(([,s])=>s);
 /* 猜錯了：閃光、變黑，回到 23:00 */
