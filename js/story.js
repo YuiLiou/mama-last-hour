@@ -27,7 +27,7 @@ const eveHas=id=>eveNow().got.includes(id),eveClock=m=>['wish','fin'].includes(e
 /* 從首頁進到屋裡。fresh 是從頭開始 */
 function eveBegin(fresh){if(playing)return;const old=eveNow();
  if(fresh||!eveGoing())eveBook={round:1,lap:8,min:0,step:'open',late:false,got:[],off:[],act:null,miss:0,says:'',fear:'',vote:['',''],proof:[],why:false,tries:0,end:'',best:old?old.best:''};
- S={x:DOOR[0]*T+8,y:DOOR[1]*T+10,dir:0,walk:0};cam.x=S.x;cam.y=S.y;eveMenAt=eveShown=eveBack='';eveFlash=eveHold=-9;eveAfter=null;eveNight=eveIntro=null;eveSave();playing=true;titleShow()}
+ S={x:DOOR[0]*T+8,y:DOOR[1]*T+10,dir:0,walk:0};cam.x=S.x;cam.y=S.y;eveMenAt=eveShown=eveBack='';eveFlash=eveHold=-9;eveAfter=null;eveNight=eveIntro=null;eveSave();MUSIC.play(eveSong(eveNow()));playing=true;titleShow()}
 /* 回首頁，進度留著 */
 function eveLeave(){if(!playing)return;eveSave();playing=false;near=null;eveCast={};eveMenAt='';npcTalk=null;eveAfter=null;eveNight=eveIntro=null;for(const id of['eve','eveOpen','npcTalk'])if($(id).open)$(id).close();titleShow()}
 
@@ -166,7 +166,9 @@ function eveAgain(){const o=eveNow();if(!eveOn()||o.step!=='lost')return;o.min=5
 
 /* 每一格由 update 呼叫 */
 let eveBtnText='';
-function eveTick(dt){eveNightTick();eveIntroTick();if(!eveOn())return;const o=eveNow(),m=`${eveRound(o)}　${eveClock(o.min)}　線索本`;if(m!==eveBtnText)$('eveBtn').textContent=eveBtnText=m;
+/* 現在該放哪一首：開頭的黑畫面到呱呱說完夢話是 open，其他時候是 night */
+const eveSong=o=>o.round===1&&['open','card','env','dream'].includes(o.step)?'open':'night';
+function eveTick(dt){eveNightTick();eveIntroTick();if(!eveOn())return;const o=eveNow(),m=`${eveRound(o)}　${eveClock(o.min)}　線索本`;if(m!==eveBtnText)$('eveBtn').textContent=eveBtnText=m;MUSIC.play(eveSong(o));
  eveWalk(dt);if(eveAfter&&!npcTalk){const f=eveAfter;eveAfter=null;f()}
  if(eveAfter||eveNight||clock<eveHold||o!==eveNow()||!calm())return;const f=EVE_STEP[o.step];if(f)f(o)}
 $('eveBtn').onclick=()=>{if(calm()&&!eveAfter&&!eveNight)evePage('book')};

@@ -5,7 +5,7 @@
   "description": "最後一小時：一個人玩的劇本殺",
   "scripts": {
     "start": "node tools/serve.js",
-    "test": "node tests/story.test.js && node tests/files.test.js",
+    "test": "node tests/story.test.js && node tests/music.test.js && node tests/files.test.js",
     "stamp": "node tools/stamp.js",
     "live": "node tools/live.js"
   }

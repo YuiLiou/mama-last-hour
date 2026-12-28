@@ -14,6 +14,8 @@ const MUSIC=(()=>{
 
  /* ── 曲子 ── i 是下一個要排的音，t0 是這一輪從第幾秒開始 */
  function enter(){const{ev,len,step}=deck.score;let s=Math.ceil(ev[deck.i].s/16)*16;if(s>=len)s=0;deck.i=ev.findIndex(e=>e.s>=s);deck.t0=now()+.08-s*step;deck.rig=chipSynth.rig(ctx,deck.score);deck.rig.out.connect(level)}
+ /* 換一首：舊的 0.8 秒淡出，新的從頭開始。還沒有那首曲子就不換 */
+ function play(id){const d=deck,old=d.rig;if(!SONGS[id]||d.score.id===id)return;d.score=songScore(id);d.i=0;if(!ctx)return;if(old){old.out.gain.setTargetAtTime(0,now(),.25);setTimeout(()=>old.out.disconnect(),2500)}enter();if(timer)fill()}
  function fill(){const d=deck,{ev,len,step}=d.score,to=now()+AHEAD,lag=now()-(d.t0+ev[d.i].at*step);
   if(lag>.02)d.t0+=lag+.05; /* 手機卡住來不及排，整首往後延，不跳過任何音 */
   for(let e;d.t0+(e=ev[d.i]).at*step<to;){chipSynth.play(d.rig,e,Math.max(now(),d.t0+e.at*step));if(++d.i===ev.length){d.i=0;d.t0+=len*step}}}
@@ -55,5 +57,5 @@ const MUSIC=(()=>{
  b.addEventListener('click',e=>{drop();if(held&&e.detail){held=false;return}toggleMusic();if(e.detail)b.blur()}); /* 留著焦點的話，空白鍵會變成開關音樂而不是問話 */
  $('musicVol').addEventListener('input',e=>volume(e.target.value/100));
  paintBtn();
- return{toggle,volume,sync,get state(){return{on,vol,ctx,timer:!!timer,deck}}}})();
+ return{toggle,volume,sync,play,get state(){return{on,vol,ctx,timer:!!timer,deck}}}})();
 function toggleMusic(){MUSIC.toggle()}

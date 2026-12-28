@@ -16,7 +16,7 @@ const chipSynth=(()=>{
   pad:{h:[1,.12,.12,.02],a:.35,d:1,s:.85,r:.3,v:.038,echo:0},
   bass:{h:[1,.42,.2,.06],a:.015,d:.5,s:.65,r:.07,v:.19,echo:0},
   hop:{h:[1,.5,.26,.1,.05],a:.008,d:.14,s:.45,r:.035,v:.2,echo:0}};
- const ROOM={home:{cut:3400,gain:.95},night:{cut:2600,gain:1},yard:{cut:6500,gain:1}};
+ const ROOM={home:{cut:3400,gain:.95},night:{cut:2600,gain:1},open:{cut:4800,gain:1},yard:{cut:6500,gain:1}};
  /* 打擊：先算好短短的波形，之後每一下只要播一次 */
  const HIT={k:[.16,.27],s:[.12,.07],h:[.045,.05],w:[.06,.12]},RATE=22050;
  const hits=ctx=>{const o={};let z=1;const noise=()=>{const b=(z^z>>1)&1;z=z>>1|b<<14;return b?1:-1};
