@@ -80,7 +80,7 @@ function eveNear(px,py){if(!eveFree())return null;let best=npcNear(px,py);for(co
 const eveLines=(list,r)=>list.map(s=>s.startsWith('p:')?eveSpeak('kucha',s.slice(2)):s[0]==='-'?eveSpeak(null,s.slice(1)):eveSpeak(r,s)),eveSpeak=(r,s)=>[r,r?CAST[r].n:'　',s];
 /* 聽完最後一句才算問過，也才花時間 */
 function eveAsk(r,q){if(!eveFree()||!eveTopics(r).includes(q))return;if($('eve').open)$('eve').close();
- npcSay([eveSpeak('kucha',q.q),...eveLines(q.a,r)],()=>{npcPast.page='npc'+r;if(!eveFree()||eveHas(q.id))return;eveGet(q.id);const was=eveNow().min;eveSpend(q.free?0:EVE_ASK_MIN);sfx('note');if(!eveFree())return;const bell=eveBell(was);if(eveAway(r)){if(!bell)toast(`${CAST[r].n}說要離開一下`);return}if(bell)return;toast('記在線索本了');if(eveTopics(r).length&&!eveAsleep(r))evePage('npc')})}
+ npcSay(eveLines(q.a,r),()=>{npcPast.page='npc'+r;if(!eveFree()||eveHas(q.id))return;eveGet(q.id);const was=eveNow().min;eveSpend(q.free?0:EVE_ASK_MIN);sfx('note');if(!eveFree())return;const bell=eveBell(was);if(eveAway(r)){if(!bell)toast(`${CAST[r].n}說要離開一下`);return}if(bell)return;toast(eveNoMore()?'都查過了，去找 LuLu':'記在線索本了');if(eveTopics(r).length&&!eveAsleep(r))evePage('npc')})}
 function eveLook(id){if(!eveFree()||!calm())return;if(id==='camera')return evePage(eveNow().round<3?'shoot':'lens');
  const was=eveNow().min;eveClueAt=id;if(!eveHas(id)){eveGet(id);sfx('clue');eveSpend(EVE_LOOK_MIN);eveBell(was)}evePage('clue')}
 /* 時間往前走。到了就換下一段：第三輪先進排除輪，其他的收尾 */
@@ -221,9 +221,9 @@ const EVE_BOOK={
  mine:o=>[...EVE_ENVELOPE.slice(0,o.step==='open'||o.step==='card'?0:o.round).map((s,i)=>evePaper(`信封${'一二三'[i]}`,s)),...(o.act?[evePaper(`一起行動：${o.act[0]}`,o.act[1])]:[]),...EVE_DREAM.slice(0,o.round).map((a,i)=>eveFold('dream-'+i,`呱呱的夢話，第${'一二三'[i]}輪`,'三句裡有一句是胡話',evePaper('',a.map((s,j)=>`${j+1}. ${s}`).join('\n'))))],
  rule:()=>[eveH('要查出什麼'),eveList(EVE_GOAL),eveH('怎麼玩'),eveList(EVE_RULES),eveH('你的角色'),eveList(EVE_CARD)]
 };
-/* 玩法用到時才說一句：第一次問話說時間，第一次看到金色框說金色框。問過就不再說 */
+/* 玩法用到時才說一句：第一次問話說時間，第二輪第一次問話說要挑，第一次看到金色框說金色框。問過就不再說 */
 const eveTips=(o,all)=>{const asked=EVE_WHO.flatMap(r=>EVE_ASK[r]).filter(q=>o.got.includes(q.id)),gold=q=>q.need&&q.need[0]!=='flow';
- return[...(all.length&&!asked.some(q=>!q.free)?[`每問一題，故事裡的時間會過 ${EVE_ASK_MIN} 分鐘。問不完全部，先挑重要的。`]:[]),...(all.some(gold)&&!asked.some(gold)?['金色框的問題，是找到線索後才能問的。']:[])].map(s=>eveP(s,'hint'))};
+ return[...(all.length&&!asked.some(q=>!q.free)?[`每問一題，故事裡的時間會過 ${EVE_ASK_MIN} 分鐘。`]:[]),...(all.length&&o.round===2&&!asked.some(q=>q.r===2)?['這一輪的問題比時間多，先挑重要的。']:[]),...(all.some(gold)&&!asked.some(gold)?['金色框的問題，是找到線索後才能問的。']:[])].map(s=>eveP(s,'hint'))};
 /* 每一頁回傳 [標題, 內容, 按鈕] */
 const EVE_PAGE={
  /* ── 首頁 ── */

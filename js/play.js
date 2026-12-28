@@ -64,6 +64,6 @@ function moveHero(dt){const s=S;let mx=0,my=0;if(!open()){mx=(keys.has('r')?1:0)
  s.dir=Math.abs(mx)>=Math.abs(my)?(mx<0?1:2):(my<0?3:0);s.walk+=dt*8}
 function update(dt){clock+=dt;if(!playing){eveTick(dt);return}
  moveHero(dt);const[fx,fy]=[[0,8],[-8,0],[8,0],[0,-8]][S.dir];near=eveNear(S.x+fx,S.y+fy);
- const a=$('act'),w=near?near.word:'找人問話';if(a.textContent!==w)a.textContent=w;a.classList.toggle('on',!!near);
+ const a=$('act'),w=near?near.word:eveFree()&&eveNoMore()?'去找 LuLu':'找人問話';if(a.textContent!==w)a.textContent=w;a.classList.toggle('on',!!near);
  cam.x+=(S.x-cam.x)*Math.min(1,dt*10);cam.y+=(S.y-cam.y)*Math.min(1,dt*10);
  npcTick(dt);eveTick(dt)}
