@@ -42,6 +42,10 @@ for (const q of songs) {
   t('原譜第 1～64 小節', q.bars.length, 64); t('一路往上衝的琶音', at('lead', 1), 'G#2 C#3 E3 G#3 C#3 E3 G#3 C#4 E3 G#3 C#4 E4 G#3 C#4 E4'); t('衝到頂端敲兩下和弦', q.ev.filter(e => e.part === 'lead' && e.s === 28 || e.part === 'lead' && e.s === 30).length, 8); t('左手', at('bass', 1), Array(4).fill('C#2 G#2').join(' ')); t('第二主題', at('lead', 21) + '|' + at('lead', 22), 'B4 D#5 B4 G#4|G#4 G4 G4 D#5 G4'); t('最後一小節接回第一小節', at('bass', 64), Array(4).fill('G#2 F#3 D#3 F#3').join(' '));
   const loud = {}; for (const e of q.ev) loud[e.s + e.part] = (loud[e.s + e.part] || 0) + e.g * e.g; t('同時按很多音也不會突然變大聲', Math.max(...Object.values(loud)) <= 1.0001); }
 
+/* ── 音效 ── 叮咚聲是大三和弦，移調之後每個音都要在那首曲子的調裡 */
+{ const KEY = { open: [1, 3, 4, 6, 8, 9, 11], presto: [1, 3, 4, 6, 8, 9, 11], danse: [7, 9, 10, 0, 2, 3, 5], night: [5, 7, 9, 10, 0, 2, 4] }, tune = JSON.parse(load().run('JSON.stringify(Object.fromEntries(Object.keys(SONGS).map(k=>[k,SONGS[k].tune||0])))'));
+  for (const k in KEY) t(`音效跟 ${k} 同調`, [69, 72, 77].every(m => KEY[k].includes((m + tune[k]) % 12))); t('第三輪放慢了，一秒不超過 7 個十六分音符', 1 / songs.find(q => q.id === 'presto').step < 7); }
+
 /* ── 換曲 ── 假的 AudioContext，時間自己推 */
 (async () => {
   const g = load({ phone: {} }), r = c => g.run(c), w = r('globalThis'), log = [], gone = [];
@@ -54,10 +58,10 @@ for (const q of songs) {
   r('eveBegin(true)'); t('進場前就選好，不會先漏出調查那首', id(), 'open'); r('step(1)'); await poke(); t('按開始就放開頭那首', id() + r('MUSIC.state.timer'), 'opentrue');
   const q = songs.find(q => q.id === 'open'); t('從第一個音放起', log.length > 0 && log.every((o, i) => o.beat || Math.abs(o.f - q.ev[i].f) < .01)); t('一開始就有時鐘滴答聲', q.ev[0].part === 'beat' || q.ev.some(e => e.at === 0 && e.hit === 'w'));
   r("eveNow().step='env';step(1)"); t('拆信封時還是同一首', id(), 'open');
-  const old = r('MUSIC.state.deck.rig.out'), many = log.length; r("eveNow().step='free';eveIntro=null;$('eveOpen').close?.();step(1)"); t('可以走動之後換成調查那首', id(), 'night'); t('舊的淡出，新的馬上接上', old.gain.goal === 0 && log.length > many);
+  const old = r('MUSIC.state.deck.rig.out'), many = log.length; r("eveNow().step='free';eveIntro=null;$('eveOpen').close?.();step(1)"); t('第一輪可以走動之後還是《月光》，不會重新開始', id() + (r('MUSIC.state.deck.rig.out') === old), 'opentrue'); r("eveNow().round=2;step(1)"); t('第二輪換成《骷髏之舞》', id(), 'danse'); t('舊的淡出，新的馬上接上', old.gain.goal === 0 && log.length > many);
   w.later.forEach(f => f()); t('淡出之後就拿掉，不會一直累積', gone.includes(old));
   const same = r('MUSIC.state.deck.rig'); r('step(20)'); t('同一首不會重新開始', r('MUSIC.state.deck.rig') === same);
-  for (const [round, step, want] of [[2, 'wake', 'danse'], [2, 'env', 'danse'], [2, 'free', 'danse'], [2, 'table', 'danse'], [3, 'env', 'presto'], [3, 'free', 'presto'], [3, 'vote', 'presto'], [3, 'why', 'presto'], [3, 'miss', 'presto'], [3, 'end', 'night'], [3, 'truth', 'night'], [3, 'fin', 'night'], [1, 'table', 'night'], [1, 'open', 'open']]) t(`第 ${round} 輪的 ${step} 放哪一首`, r(`eveSong({round:${round},step:'${step}'})`), want);
+  for (const [round, step, want] of [[2, 'wake', 'danse'], [2, 'env', 'danse'], [2, 'free', 'danse'], [2, 'table', 'danse'], [3, 'env', 'presto'], [3, 'free', 'presto'], [3, 'vote', 'presto'], [3, 'why', 'presto'], [3, 'miss', 'presto'], [3, 'end', 'night'], [3, 'truth', 'night'], [3, 'fin', 'night'], [1, 'open', 'open'], [1, 'dream', 'open'], [1, 'free', 'open'], [1, 'table', 'open'], [1, 'back', 'open']]) t(`第 ${round} 輪的 ${step} 放哪一首`, r(`eveSong({round:${round},step:'${step}'})`), want);
   r("eveNow().round=2;eveNow().step='env';step(1)"); t('第二輪真的換了', id(), 'danse'); r("eveNow().round=3;eveNow().step='free';$('eve').close();step(1)"); t('第三輪真的換了', id(), 'presto');
   console.log(bad ? `音樂 ${bad}/${n} 沒過` : `音樂 ${n} 項全過`); process.exitCode = bad ? 1 : 0;
 })();

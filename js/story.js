@@ -100,15 +100,15 @@ function eveRead(page,next){const id=page+eveNow().lap;if(eveShown===id)return e
 function eveSnap(hold){eveFlash=clock;sfx('shutter');eveHold=clock+hold;eveMen(true);S.x=(EVE_ME[0]+.5)*T;S.y=EVE_ME[1]*T+14;S.dir=0;if(block(S.x,S.y))[S.x,S.y]=[DOOR[0]*T+8,DOOR[1]*T+10]}
 /* 時間重來的轉場：畫面變黑，時鐘從 23:59 倒轉到 23:00，再亮起來。reset 在全黑的時候執行，大家換位置就不會被看到。wait 是先等幾秒，讓快門的閃光演完。
    還沒全黑就關掉網頁的話，進度還是重來之前，回來會再演一次 */
-const EVE_FADE=.5,EVE_BLACK=1.7,EVE_WAKE=.7;
+const EVE_FADE=.5,EVE_SPIN=3.2,EVE_BLACK=4.6,EVE_WAKE=.7; /* 變黑、時鐘倒轉、整段全黑（倒轉加上停在 23:00 的時間）、亮起來，各幾秒 */
 let eveNight=null;
 function eveRewind(wait,reset){eveNight={at:clock+wait,reset,lap:eveNow().lap+1};eveNightTick()}
 function eveNightTick(){const q=eveNight,box=$('eveDark'),d=q?clock-q.at:-1;if(box.hidden!==d<0)box.hidden=d<0;if(d<0)return;
  const end=EVE_FADE+EVE_BLACK;if(d>=end+EVE_WAKE){eveNight=null;box.hidden=true;return}
  box.style.opacity=String(d<EVE_FADE?d/EVE_FADE:d<end?1:1-(d-end)/EVE_WAKE);
- const back=clamp((d-EVE_FADE)/(EVE_BLACK*.6),0,1),m=REDUCED?back<1?EVE_LAST:0:Math.round(EVE_LAST*(1-back)**2),now=`23:${String(m).padStart(2,'0')}`,lap=m?'':`第 ${q.lap} 次`;
+ const back=clamp((d-EVE_FADE)/EVE_SPIN,0,1),m=REDUCED?back<1?EVE_LAST:0:Math.round(EVE_LAST*(1-back)**2),now=`23:${String(m).padStart(2,'0')}`,lap=m?'':`第 ${q.lap} 次`;
  if($('eveDarkTime').textContent!==now)$('eveDarkTime').textContent=now;if($('eveDarkLap').textContent!==lap)$('eveDarkLap').textContent=lap;
- if(q.reset&&d>=EVE_FADE){const f=q.reset;q.reset=null;sfx('rewind');f()}}
+ if(q.reset&&d>=EVE_FADE){const f=q.reset;q.reset=null;f();sfx('rewind',eveSong(eveNow()))}}
 /* 有字的黑畫面（故事開頭、每一輪結束的回顧）：變黑之後，rows 一列一列浮出來，全部跑完才出現往下走的按鈕（go），中途點畫面不會跳過，也不放提示（專案主人決定的）。電腦按 Esc 可以直接跳過。
    gap 是隔幾秒出來一列，某一列要停久一點就給它 hold；有 solo 的列輪流出現在同一個位置，換下一列就收起來；after 是看完後馬上要做的事，畫面會留著黑的；沒有 after 就慢慢亮起來。skip 是按 Esc 時做的事，平常跟 after 一樣，有下一頁時要另外給，才會連下一頁一起跳過；dark 是接著上一頁，一開始就是黑的 */
 let eveIntro=null;
@@ -183,9 +183,9 @@ function eveAgain(){const o=eveNow();if(!eveOn()||o.step!=='lost')return;o.min=5
 
 /* 每一格由 update 呼叫 */
 let eveBtnText='';
-/* 現在該放哪一首：第一輪開頭的黑畫面到呱呱說完夢話是 open，走動時是 night；第二輪 danse，第三輪到投票 presto；猜對之後的結局回到 night */
-const eveSong=o=>['end','truth','wish','fin','done'].includes(o.step)?'night':o.round===2?'danse':o.round===3?'presto':['open','card','env','dream'].includes(o.step)?'open':'night';
-function eveTick(dt){eveNightTick();eveIntroTick();if(!eveOn())return;const o=eveNow(),m=`${eveRound(o)}　${eveClock(o.min)}　線索本`;if(m!==eveBtnText)$('eveBtn').textContent=eveBtnText=m;MUSIC.play(eveSong(o));
+/* 現在該放哪一首：第一輪整輪都是 open（專案主人決定的），第二輪 danse，第三輪到投票 presto，猜對之後的結局是 night */
+const eveSong=o=>['end','truth','wish','fin','done'].includes(o.step)?'night':['open','danse','presto'][o.round-1];
+function eveTick(dt){eveNightTick();eveIntroTick();if(!eveOn())return;const o=eveNow(),m=`${eveRound(o)}　${eveClock(o.min)}　線索本`;if(m!==eveBtnText)$('eveBtn').textContent=eveBtnText=m;if(!eveNight||clock-eveNight.at>=EVE_FADE+EVE_SPIN)MUSIC.play(eveSong(o)); /* 時鐘停在 23:00 才換曲，不然會跟倒轉的聲音疊在一起 */
  eveWalk(dt);if(eveAfter&&!npcTalk)eveTold();
  if(eveAfter||eveNight||clock<eveHold||o!==eveNow()||!calm())return;const f=EVE_STEP[o.step];if(f)f(o)}
 $('eveBtn').onclick=()=>{if(calm()&&!eveAfter&&!eveNight)evePage('book')};
