@@ -24,7 +24,8 @@ const MENUS=[];
 function menuNext(boxes,i,d){const n=boxes.length;if(i<0)return d==='u'||d==='l'?n-1:0;if(d==='l'||d==='r')return(i+(d==='r'?1:n-1))%n;
  const s=d==='d'?1:-1,mid=b=>b.left+b.width/2,a=boxes[i];let best=-1,score=1e9;boxes.forEach((b,j)=>{const y=(b.top-a.top)*s;if(y<a.height/2)return;const q=Math.round(y)*1e3+Math.abs(mid(b)-mid(a));if(q<score){score=q;best=j}});
  return best<0?(s>0?0:n-1):best}
-function menuKey(e,d){const m=MENUS.map($).find(m=>m.open);if(!m)return false;const all=[...m.querySelectorAll('button:not([disabled])')],i=all.indexOf(document.activeElement);
+function menuKey(e,d){const m=MENUS.map($).find(m=>m.open);if(!m)return false;if(d&&m===$('npcTalk')){if(d==='l'&&!e.repeat)npcBack();return true} /* 對話時 ← 是上一句，其他方向沒有作用 */
+ const all=[...m.querySelectorAll('button:not([disabled])')],i=all.indexOf(document.activeElement);
  if(d&&all.length){all[menuNext(all.map(b=>b.getBoundingClientRect()),i,d)].focus();return true}
  if(isUse(e)&&e.repeat)return true; /* 按著不放打開選單時，不要馬上又選了第一個 */
  if(e.code==='KeyE'&&i>=0){all[i].click();return true}
