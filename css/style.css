@@ -76,6 +76,6 @@ dialog .row{margin-top:14px}
 /* 首頁：後面是晚上的民宿 */
 #title{position:fixed;inset:0;overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:14px;padding:calc(20px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:radial-gradient(120% 80% at 50% 50%,#060a12e8 30%,#060a12a8);text-align:center;z-index:4}
 #title p{max-width:22em;margin:0;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}#titleClock{color:var(--gold);font-size:clamp(3.4rem,18vmin,6rem);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-h1{margin:0;font-size:clamp(2rem,9vmin,3rem);line-height:1.2}#title .lead{font-size:1.1rem}#title .warn{padding:10px 14px;border:2px solid #ff8a80;background:#1a0f16cc;color:#ffc9c4;font-weight:700}
+h1{margin:0;font-size:clamp(2rem,9vmin,3rem);line-height:1.2}#title .lead{font-size:1.1rem}
 #titleActs{display:grid;gap:10px;width:min(100%,280px);margin-top:4px}#titleActs .go{min-height:56px;font-size:1.2rem}#titleSaved:empty{display:none}#titleSaved{color:var(--gold);font-weight:700}
-@media(max-height:480px){#title{gap:8px}#titleClock{font-size:2.6rem}h1{font-size:1.8rem}#titleActs{display:flex;justify-content:center;width:auto}#titleActs .go{min-height:48px}#title p{max-width:none}#title .warn{padding:4px 14px}#title br{display:none}}
+@media(max-height:480px){#title{gap:8px}#titleClock{font-size:2.6rem}h1{font-size:1.8rem}#titleActs{display:flex;justify-content:center;width:auto}#titleActs .go{min-height:48px}#title p{max-width:none}#title br{display:none}}
