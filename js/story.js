@@ -198,7 +198,7 @@ let eveView='',eveWith='',eveClueAt='',eveFaqAt=0,eveTab='clue',evePick={},eveBa
 function evePage(view,keep){if(!keep&&(eveView!==view||!$('eve').open))evePick={};eveView=view;eveOpenAt=clock;$('eveNote').textContent='';evePaint();if(!$('eve').open)show('eve');$('eve').scrollTop=0;const b=$('eve').querySelectorAll('button:not([disabled])')[0];if(b)b.focus()}
 const eveBtn=(text,fn,cls='alt')=>button(text,()=>{if(clock-eveOpenAt>=.25)fn()},cls),eveShut=(text='關閉',cls='go')=>eveBtn(text,()=>$('eve').close(),cls);
 function evePaint(){const o=eveNow(),spots=()=>[...$('eve').querySelectorAll('button')],was=spots().indexOf(document.activeElement),[title,body,acts]=EVE_PAGE[eveView](o);
- $('eveTitle').textContent=title;const t=$('eveTime');t.hidden=!eveOn();t.textContent=eveOn()?eveClock(o.min):'';$('eveBody').replaceChildren(...body);$('eveActs').replaceChildren(...acts,...(eveOn()&&npcPast&&npcPast.page===eveView+(eveView==='npc'?eveWith:'')?[eveBtn('◀ 上一句',()=>{const v=eveView;$('eve').close();npcAgain(()=>evePage(v,true))})]:[]));
+ $('eveTitle').textContent=title;const t=$('eveTime');t.hidden=!eveOn();t.textContent=eveOn()?eveClock(o.min):'';$('eveBody').replaceChildren(...body);$('eveActs').replaceChildren(...acts,...(eveOn()&&npcPast&&npcPast.page===eveView+(eveView==='npc'?eveWith:'')&&eveView!=='fin'?[eveBtn('◀ 上一句',()=>{const v=eveView;$('eve').close();npcAgain(()=>evePage(v,true))})]:[]));
  if($('eve').open&&was>=0){const b=spots()[was];if(b&&!b.disabled)b.focus()}}
 const eveP=(text,className='')=>el('p',{textContent:text,className}),eveH=text=>el('h3',{textContent:text}),evePaper=(title,text)=>el('div',{className:'evePaper'},...(title?[el('b',{textContent:title})]:[]),el('p',{textContent:text}));
 const eveList=rows=>el('dl',{className:'eveList'},...rows.flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
@@ -258,7 +258,7 @@ const EVE_PAGE={
  proof2(o){const rows=eveAbout(o,o.vote[1]),n=CAST[o.vote[1]].n;return[`共犯是${n}？`,[eveP(rows.length?`選一件，證明${n}早就記得前面幾次。`:`線索本裡沒有跟${n}有關的線索，拿不出證據。`,'eveQ'),evePicks(rows,1)],[eveSend('就是這一件',(evePick.ids||[]).length===1,()=>{const ids=evePick.ids;$('eve').close();eveProve(ids)}),eveBtn('重新選人',eveDone(()=>eveGo('vote'))),eveToBook()]]},
  why(){const{a,b}=evePick;return[`${CAST[EVE_ANCHOR].n}為什麼這樣做？`,[...EVE_WHY.map((q,i)=>eveChoose('ab'[i],q.q,q.pick.map((s,j)=>[j,el('span',{textContent:s})]),'one'))],[eveSend('這就是原因',Number.isInteger(a)&&Number.isInteger(b),eveDone(()=>eveReason(evePick.a,evePick.b))),eveToBook()]]},
  lost(o){const a=CAST[o.vote[0]]?.n||'那個人',b=CAST[o.vote[1]]?.n||'那個人';return['時鐘又回到 23:00',[eveP(o.vote[0]===EVE_ANCHOR?`錨點是${a}沒錯，可是共犯不是${b}。`:`錨點不是${a}。換一個人想想。`),eveP('線索都還留著，回到第三輪再想想。卡住了可以找 LuLu 要提示。','hint')],[eveBtn('回到第三輪',eveDone(eveAgain),'go'),eveToBook()]]},
- fin:o=>['2027，00:00:01',[eveCard(o),eveP('這一張，馬馬終於沒有閉眼。','eveWide'),el('p',{className:'eveScore'},el('b',{textContent:`完成度 ${eveScore(o)}%`}),el('span',{textContent:EVE_END[o.end]?.rank||''})),el('ul',{className:'eveMarks'},...[true,...eveMarks(o)].map((ok,i)=>{const q=EVE_MARK[i];return el('li',{className:ok?'':'off'},el('span',{textContent:(ok?'✓ ':'✗ ')+q.n}),el('b',{textContent:ok?`＋${q.p}%`:'沒說中'}),...(ok?[]:[el('small',{textContent:'答案：'+q.a})]))})),eveP(`時間重來 ${o.tries} 次，問到 ${EVE_WHO.flatMap(r=>EVE_ASK[r]).filter(q=>eveHas(q.id)).length} 則證詞。${touch?'長按':'在圖片上按右鍵，'}可以存成圖片。`,'hint')],[eveShut('回首頁')]]
+ fin:o=>['2027，00:00:01',[eveCard(o),eveP('這一張，馬馬終於沒有閉眼。','eveWide'),el('p',{className:'eveScore'},el('b',{textContent:`完成度 ${eveScore(o)}%`}),el('span',{textContent:EVE_END[o.end]?.rank||''})),el('ul',{className:'eveMarks'},...[true,...eveMarks(o)].map((ok,i)=>{const q=EVE_MARK[i];return el('li',{className:ok?'':'off'},el('span',{textContent:(ok?'✓ ':'✗ ')+q.n}),el('b',{textContent:ok?`＋${q.p}%`:'沒說中'}),...(ok?[]:[el('small',{textContent:'答案：'+q.a})]))})),eveP(`時間重來 ${o.tries} 次，問到 ${EVE_WHO.flatMap(r=>EVE_ASK[r]).filter(q=>eveHas(q.id)).length} 則證詞。${touch?'長按':'在圖片上按右鍵，'}可以存成圖片。`,'hint')],[eveBtn('分享完成度',eveShare,'go'),eveShut('回首頁','alt')]]
 };
 function eveActs(label,result,follow){const o=eveNow();if(!eveOn()||o.act)return;const text=result+(follow?EVE_LOST:'');o.act=[label,text];sfx('note');if(o.step==='act')o.step='table';eveSave();npcSay([eveSpeak('lulu',text)],()=>{npcPast.page=eveNow().step})}
 /* 第一題答對才會往下走，錯兩次 LuLu 就直接說。第二題不說對不對 */
@@ -269,7 +269,7 @@ let eveHints=0;
 function eveHint(){const o=eveNow(),a=EVE_HINT[o.round===3?o.late?'late':'r3':'r'+o.round].filter(s=>!(eveHas('legend')&&s.includes('傳說')));$('eveNote').textContent='LuLu：'+a[eveHints++%a.length]}
 
 /* 最後那張全員到齊的合照：日月潭的跨年煙火，茶哥在最右邊 */
-function eveCard(o){const W=640,H=560,[c,g]=mk(W,H),r=rect(g),end=EVE_END[o.end]||EVE_END.again;
+function eveDraw(o,link=''){const W=640,H=560,[c,g]=mk(W,link?H+36:H),r=rect(g),end=EVE_END[o.end]||EVE_END.again;
  for(let i=0;i<14;i++)r(0,i*24,W,24,['#0b1230','#0d1536','#10193c','#121d43','#152149','#18264f','#1b2a55','#1f2f5b','#233461','#283a67','#2d406d','#334673','#394d79','#40547f'][i]);
  for(let i=0;i<60;i++)r(i*97%W,i*53%200,2,2,i%3?'#8fa6cf':'#fff');
  for(const[x,y,s,a,b]of[[120,96,66,'#ffd76e','#fff3c4'],[330,70,78,'#ff8fa8','#ffe0e6'],[530,104,62,'#8fe0ff','#e4f8ff'],[230,170,40,'#b6f29a','#f0ffe4'],[440,176,44,'#d6a8ff','#f4e6ff']])for(let i=0;i<16;i++)for(let d=.25;d<=1;d+=.15){const t=i*Math.PI/8;r(Math.round(x+Math.cos(t)*s*d)-2,Math.round(y+Math.sin(t)*s*d+d*d*8)-2,4,4,d>.8?a:b)}
@@ -280,8 +280,19 @@ function eveCard(o){const W=640,H=560,[c,g]=mk(W,H),r=rect(g),end=EVE_END[o.end]
  back.forEach((k,i)=>put(k,64+i*100,318));front.forEach((k,i)=>put(k,14+i*100+(k==='kucha'?6:0),366));
  r(0,470,W,90,'#0f1a2b');r(0,470,W,4,'#f0c96d');const txt=(t,x,y,z,col,al='left')=>{g.font=`700 ${z}px "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif`;g.fillStyle=col;g.textAlign=al;g.fillText(t,x,y)};
  txt('2027 全員到齊',24,512,30,'#fff');txt(`${EVE_NAME}・完成度 ${eveScore(o)}%`,24,544,18,'#9fb2c8');txt(end.name,W-24,508,24,'#f0c96d','right');txt(`茶哥・${end.rank}`,W-24,542,18,'#fff','right');
- let e=c;try{const i=new Image;i.src=c.toDataURL('image/png');e=i}catch{}
+ if(link){r(0,H,W,36,'#0a1220');txt('23:00 一直重來，換你來查',24,H+24,16,'#9fb2c8');txt(link,W-24,H+24,16,'#f0c96d','right')}
+ return c}
+function eveCard(o){const c=eveDraw(o),end=EVE_END[o.end]||EVE_END.again;let e=c;try{const i=new Image;i.src=c.toDataURL('image/png');e=i}catch{}
  e.className='caseCard eveCard';e[e===c?'ariaLabel':'alt']=`2027 的全員大合照。${end.name}，完成度 ${eveScore(o)}%，稱號是${end.rank}。`;return e}
+/* 分享完成度：手機叫出系統的分享選單，合照和一段文字一起送出去；不能分享的瀏覽器就複製文字。只有玩家自己按了才會送，遊戲不連網路。
+   文字和圖片都不能劇透。有些 App 收到圖片會把文字丟掉，所以分享的那張合照下面印著網址。圖片要當場做好，按了之後才等的話，iPhone 不讓分享 */
+const eveLink=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const eveBoast=o=>{const n=eveScore(o);return `我在《${EVE_NAME}》${n===100?'打破了時間迴圈':'讓時間往前走了'}！\n完成度 ${n}%，稱號「${(EVE_END[o.end]||EVE_END.again).rank}」。\n\n跨年夜的 23:00，一直重來。換你來查：\n${eveLink()}`};
+const evePhoto=o=>{const s=atob(eveDraw(o,eveLink().replace(/^\w+:\/+|\/$/g,'')).toDataURL('image/png').split(',')[1]);return new File([Uint8Array.from(s,c=>c.charCodeAt(0))],'last-hour.png',{type:'image/png'})};
+async function eveShare(){const o=eveNow(),text=eveBoast(o),say=s=>{if(eveView==='fin')$('eveNote').textContent=s};say('');
+ if(navigator.share){let data={text};try{const files=[evePhoto(o)];if(navigator.canShare&&navigator.canShare({files,text}))data={files,text}}catch{}
+  try{await navigator.share(data);return}catch(e){if(e&&e.name==='AbortError')return}} /* 自己按取消就算了，其他原因才改用複製 */
+ try{await navigator.clipboard.writeText(text);say('已複製成績和網址，貼給朋友就可以了。')}catch{say(`這個瀏覽器不能直接分享。${touch?'長按圖片':'在圖片上按右鍵，'}可以存下來傳給朋友。`)}}
 
 /* ───────── 畫面 ───────── 要檢查的東西，x、y 是腳邊的中間 */
 const eveLegs=(r,x,y)=>{r(x-1,y-14,2,13,INK);r(x-5,y-2,2,2,INK);r(x-4,y-5,2,3,INK);r(x+3,y-2,2,2,INK);r(x+2,y-5,2,3,INK)};
