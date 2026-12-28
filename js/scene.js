@@ -4,7 +4,7 @@ const faceOf=r=>{const i=new Image;i.src=FACE[r].src;i.alt='';i.className='px';r
 const npcMan=r=>eveMen().find(m=>m.r===r)||null;
 /* 離面前那一點最近的人。減 12 是讓人比旁邊的東西優先 */
 function npcNear(px,py){let best=null;for(const m of eveMen()){if(Math.hypot(m.x-S.x,m.y-S.y)>=30)continue;const d=Math.hypot(m.x-px,m.y-py)-12;if(!best||d<best.d)best={npc:m.r,x:m.x,y:m.y,d}}
- if(best){const q=eveTask(best.npc),m=best;m.word=q.word;m.use=()=>{const x=m.x-S.x,y=m.y-S.y;S.dir=Math.abs(x)>Math.abs(y)?(x<0?1:2):(y<0?3:0);q.run()}}return best}
+ if(best){const q=eveTask(best.npc),m=best;m.word=q.word;m.mark=q.mark;m.use=()=>{const x=m.x-S.x,y=m.y-S.y;S.dir=Math.abs(x)>Math.abs(y)?(x<0?1:2):(y<0?3:0);q.run()}}return best}
 
 function person(g,role,x,y,dir,f){g.fillStyle='#00000055';g.fillRect(x-7,y-1,14,3);g.drawImage(IMG[role],f*32,dir*32,32,32,x-16,y-30,32,32)}
 /* NPC 站著，偶爾往旁邊看；茶哥靠近就轉過去 */

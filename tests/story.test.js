@@ -48,7 +48,7 @@ const votes = (r, who, aid) => r(`flow();press('${who}');press('請紫柔問');f
   /* ── 認真玩一次，第一次就全部猜對 ── */
   { const { g, r } = fresh(); r("begin()"); t('首頁收起來，變成茶哥', r("$('title').hidden&&playing&&eveOn()")); 
     t('演到可以自由調查', r('flow()'), 'free'); t('LuLu 開場', r("said.some(s=>s.includes('已經是第 8 次了'))&&said.some(s=>s.includes('又來了'))")); t('從 23:05 開始', r("eveNow().min+$('eveBtn').textContent"), '5第一輪　23:05　線索本'); t('流程牌自動拿到', r('eveNow().got.join()'), 'flow');
-    t('十個人都在（含 LuLu）', r('eveMen().map(m=>m.r).sort().join()'), ['lulu', 'mama', 'gage', 'alu', 'zirou', 'ange', 'huajiang', 'guagua', 'jincheng', 'afu'].sort().join()); t('家具不能按', r("S.x=344;S.y=400;var notMine=[];for(const f of FURN){S.x=(f.x+f.w/2)*T;S.y=(f.y+f.d)*T+8;S.dir=3;step(1);if(near&&!near.npc&&!near.eve)notMine.push(f.id)}notMine.join()"), '');
+    t('十個人都在（含 LuLu）', r('eveMen().map(m=>m.r).sort().join()'), ['lulu', 'mama', 'gage', 'alu', 'zirou', 'ange', 'huajiang', 'guagua', 'jincheng', 'afu'].sort().join()); t('家具只有聊聊，不會當成線索', r("var plain=[];for(const f of FURN){S.x=(f.x+f.w/2)*T;S.y=(f.y+f.d)*T+8;S.dir=3;step(1);if(near&&near.thing&&(near.word!=='聊聊'||near.eve||near.mark))plain.push(f.id)}plain.join()"), '');
     t('走不出大門', r("S.x=21*T;S.y=26*T;keys.add('d');for(let i=0;i<90;i++)step(1);keys.clear();S.y<(YARD-2)*T"));
     t('有事要晚一點才問得到', r("eveTopics('jincheng').some(q=>q.id==='j3')"), false); r("meet('mama')"); t('第一次問話才說時間', r("page().includes('故事裡的時間會過 2 分鐘')&&!page().includes('金色框')")); r("ask('mama','m1')"); t('問過就不再說', r("page().includes('故事裡的時間')"), false); t('問一題過兩分鐘，記下來', r("eveNow().min+(eveHas('m1')?'有':'')"), '7有'); t('還有問題就回到選單', r("$('eve').open&&eveView+eveWith"), 'npcmama'); r("$('eve').close();look1('health')"); t('檢查一次過一分鐘', r('eveNow().min'), 8); r("look1('health')"); t('再看不花時間', r('eveNow().min'), 8);
     r("meet('ange');press('你給呱呱吃什麼藥');$('npcTalk').close();step(2)"); t('沒聽完不算問過，也不花時間', r("eveHas('n2')+eveNow().min"), 8); r("$('eve').close();ask('guagua','u0')"); t('說相信呱呱不花時間', r("eveHas('u0')+eveNow().min"), 9);
@@ -103,6 +103,18 @@ t('結束後回到首頁', r("!$('title').hidden&&!playing&&eveNow().step"), 'do
   { const { r } = fresh({ [KEY]: '{壞掉' }); t('整包壞掉也能開始', r('begin();eveNow().step'), 'open'); }
   { const { r } = fresh(kept({ step: 'free', round: 99, min: -4, got: ['memo', 'x', 3], off: 'a', vote: ['kucha'], best: '__proto__' })); t('欄位壞掉就用預設的', r("{const q=eveNow();[q.round,q.min,q.got.join(),q.off.length,q.vote.join(),q.best].join('|')}"), '3|0|memo|0|,|'); r('begin();step(5)'); t('還是能玩', r('eveFree()')); }
   { const phone = { lodge: '{"eve":{"@阿明":{"step":"free","round":3}},"k":"@阿明"}' }, was = phone.lodge, { r } = fresh(phone); t('民宿裡的進度不會帶過來', r('eveNow()'), null); r('begin();flow()'); t('也不會被改到', phone.lodge, was); }
+
+  /* ── 跟家具聊天 ── */
+  { const { r } = fresh(), talk = JSON.parse(r('JSON.stringify(THING_TALK)')), all = Object.values(talk).flatMap(q => q.t.flat());
+    t('每件家具都有台詞，沒有多的', Object.keys(talk).sort().join(), r('FURN.map(f=>f.id).sort().join()')); t('每件都有名字，至少兩段，每句分得出誰說的，不超過 40 字', Object.values(talk).every(q => q.n && q.t.length > 1) && all.every(s => /^[ip]:./.test(s) && s.length <= 42));
+    t('不推測性別', /[他她]/.test(all.join('').replace(/其他/g, '')), false); t('不會被當成線索：沒有角色的名字、23 點幾分、時間重來的說法', all.filter(s => /馬馬|嘎哥|阿嚕|紫柔|安哥|花醬|呱呱|晉丞|阿甫|LuLu|茶哥|23:|●|重來|今晚|上次|剛剛一樣/.test(s)).join(), '');
+    /* 站到家具旁邊每一個站得到的地方，找得到能聊的位置 */
+    r("var toThing=id=>{const f=FURN.find(f=>f.id===id);for(let y=f.y-1;y<=f.y+f.d;y++)for(let x=f.x-1;x<=f.x+f.w;x++){if(solid[at(x,y)]||!reached[at(x,y)])continue;for(const[a,b,d]of[[0,0,3],[0,8,0],[0,0,1],[0,0,2]]){S.x=x*T+8+(d===1?-3:d===2?3:0);S.y=y*T+(d===3?6:d===0?15:12);S.dir=d;if(block(S.x,S.y))continue;step(1,false);if(near&&near.thing===id)return true}}return false}");
+    r('begin();flow();settleAll()'); t('一開始，除了阿嚕旁邊的望遠鏡，每件家具都聊得到', r("FURN.map(f=>f.id).filter(id=>!toThing(id)).join()"), 'scope'); t('那時候按到的是阿嚕', r("S.x=39.5*T;S.y=21*T+6;S.dir=3;step(1);near.npc"), 'alu');
+    const was = r('JSON.stringify(eveNow())'); r("toThing('fridge');near.use()"); t('聊天用同一個對話框，看得到名字和圖', r("$('npcTalk').open&&$('npcName').textContent+!$('npcFace').hidden"), '冰箱true'); r('said.length=0;hear()'); t('茶哥也會說話', r("said.some(s=>s.startsWith('茶哥：'))&&said[0].startsWith('冰箱：')")); const one = r('said.join()'); t('聊完可以繼續走動，沒有花時間，也沒有記進線索本', r('step(2);eveFree()&&!open()&&JSON.stringify(eveNow())'), was);
+    r("toThing('fridge');near.use();said.length=0;hear()"); t('再聊一次換下一段', r('said.join()') !== one); r("toThing('fridge');near.use();hear();toThing('fridge');near.use();said.length=0;hear()"); t('說完一輪從頭開始', r('said.join()'), one);
+    t('家具的箭頭畫得出來', r("toThing('sofa');render();near.word"), '聊聊'); r("toThing('sofa');near.use();$('npcTalk').close();step(3)"); t('聊到一半可以關掉', r('!npcTalk&&eveFree()'));
+    r("eveGet(...EVE_IDS)"); t('線索都看完之後，每件家具還是聊得到', r("FURN.map(f=>f.id).filter(id=>!toThing(id)).join()"), ''); t('線索也還能再看', r("eveThings().filter(q=>q.id!=='camera'&&!walkTo(q.x,q.y,k=>k.eve===q.id)).map(q=>q.id).join()"), ''); t('每個人也還能問話', r("[...EVE_WHO,'lulu'].filter(k=>{const m=npcMan(k);return!walkTo(m.x,m.y,q=>q.npc===k)}).join()"), ''); }
 
   /* ── 操作 ── */
   { const { g, r } = fresh(), key = (type, code) => g.events[type].forEach(f => f({ code, target: {}, preventDefault() {} })); r('begin();flow()'); const x = r('S.x'); key('keydown', 'KeyA'); r('step(10)'); key('keyup', 'KeyA'); t('鍵盤走路', r('S.x') < x - 20 && r('S.dir'), 1); const y = r('S.x'); r('step(5)'); t('放開就停', r('S.x'), y);

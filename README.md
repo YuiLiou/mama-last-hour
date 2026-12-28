@@ -42,6 +42,7 @@ npm start
 | `js/npc-talk.js` | 一句一句的對話框 |
 | `js/story-lines.js` | 線索和台詞 |
 | `js/story.js` | 三輪的流程、時間、每一個視窗 |
+| `js/things.js`、`js/thing-lines.js` | 跟家具聊天和它們的台詞 |
 | `js/scene.js` | 把人、名字和放大鏡畫出來，主迴圈 |
 | `js/sound/` | 音樂，用程式產生 |
 | `js/title.js` | 首頁 |
