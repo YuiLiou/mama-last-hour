@@ -275,7 +275,7 @@ function eveDraw(o,link=''){const W=640,H=560,[c,g]=mk(W,link?H+36:H),r=rect(g),
  for(const[x,y,s,a,b]of[[120,96,66,'#ffd76e','#fff3c4'],[330,70,78,'#ff8fa8','#ffe0e6'],[530,104,62,'#8fe0ff','#e4f8ff'],[230,170,40,'#b6f29a','#f0ffe4'],[440,176,44,'#d6a8ff','#f4e6ff']])for(let i=0;i<16;i++)for(let d=.25;d<=1;d+=.15){const t=i*Math.PI/8;r(Math.round(x+Math.cos(t)*s*d)-2,Math.round(y+Math.sin(t)*s*d+d*d*8)-2,4,4,d>.8?a:b)}
  for(let x=0;x<W;x+=8){const h=26+Math.round(Math.abs(Math.sin(x*.011)*34+Math.sin(x*.027)*14)/8)*8;r(x,262-h,8,h+2,'#16233a')}
  r(0,262,W,74,'#1c3558');for(let i=0;i<46;i++)r(i*83%W,268+i*29%64,18+i%3*10,2,['#ffd76e55','#ff8fa855','#8fe0ff55'][i%3]);
- for(let x=0;x<W;x+=32){r(x,336,31,H-336,'#6d4a30');r(x,336,31,3,'#8a6242')}
+ r(0,336,W,H-336,'#3a2517');for(let x=0;x<W;x+=32){r(x,336,31,H-336,'#6d4a30');r(x,336,31,3,'#8a6242')}
  const put=(k,x,y)=>{g.fillStyle='#00000055';g.fillRect(x+26,y+84,44,8);g.drawImage(IMG[k],0,0,32,32,x,y,96,96)},back=['gage','zirou','lulu','jincheng','afu'],front=['huajiang','guagua','alu','mama','ange','kucha'];
  back.forEach((k,i)=>put(k,64+i*100,318));front.forEach((k,i)=>put(k,14+i*100+(k==='kucha'?6:0),366));
  r(0,470,W,90,'#0f1a2b');r(0,470,W,4,'#f0c96d');const txt=(t,x,y,z,col,al='left')=>{g.font=`700 ${z}px "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif`;g.fillStyle=col;g.textAlign=al;g.fillText(t,x,y)};
