@@ -176,9 +176,13 @@ function eveProve(ids){const o=eveNow();if(!eveOn()||!ids.every(eveHas))return;i
 const eveRight=o=>o.vote[0]===EVE_ANCHOR&&o.vote[1]===EVE_AID;
 const eveMarks=o=>[...(o.proof.length<3?[true,true]:[eveFits(o),EVE_KNEW.includes(o.proof[2])]),...o.why];
 const eveScore=o=>eveMarks(o).reduce((n,ok,i)=>n+(ok?EVE_MARK[i+1].p:0),EVE_MARK[0].p);
-/* 可以拿出來的線索，[代號, 標題, 重點]。共犯那一頁只列提到那個人的，問過的話也算 */
+/* 可以拿出來的線索，[代號, 標題, 重點]。eveAbout 是提到那個人的，問過的話也算 */
 const eveItemsHeld=o=>Object.keys(EVE_CLUE).filter(id=>id!=='flow'&&eveHas(id)).map(id=>[id,EVE_CLUE[id].n,EVE_CLUE[id].k]);
 const eveAbout=(o,who)=>{const n=CAST[who].n;return[...eveItemsHeld(o).filter(([id])=>[EVE_CLUE[id].n,EVE_CLUE[id].k,EVE_CLUE[id].t].join().includes(n)),...EVE_WHO.flatMap(r=>EVE_ASK[r].filter(q=>eveHas(q.id)&&(r===who||q.n.includes(n))).map(q=>[q.id,`${CAST[r].n}的證詞`,q.n]))]};
+/* 指認時列出來的選項。共犯那頁真的能證明的最多放兩件，照代號排，位置才不會透露是哪一件 */
+const eveAnchorPicks=o=>eveItemsHeld(o).filter(([id])=>EVE_SHOW.includes(id));
+const eveAidPicks=(o,who)=>{const about=eveAbout(o,who),ids=about.map(q=>q[0]),knew=EVE_KNEW.filter(id=>ids.includes(id)).slice(0,2);
+ return[...about.filter(([id])=>knew.includes(id)),...about.filter(([id])=>!EVE_KNEW.includes(id)),...eveItemsHeld(o).filter(([id])=>EVE_FILL.includes(id)&&!ids.includes(id))].slice(0,EVE_SHOWN).sort((a,b)=>a[0]<b[0]?-1:1)};
 function eveReason(a,b){const o=eveNow();if(!eveOn()||o.step!=='why')return;o.why=[a===EVE_WHY[0].yes,b===EVE_WHY[1].yes];const n=eveScore(o);o.end=n===100?o.tries?'again':'star':EVE_RANKS.findLast(k=>EVE_END[k].min<=n);eveGo('end')}
 /* 錨點或共犯說錯就回到第三輪，線索都還在。要自己猜出這兩個人才看得到真相，不能直接公布答案；證物和動機錯了不用重來，只影響完成度（專案主人決定的） */
 function eveAgain(){const o=eveNow();if(!eveOn()||o.step!=='lost')return;o.min=5;o.vote=['',''];o.proof=[];o.why=[false,false];eveGo('free');eveMen(true)}
@@ -255,8 +259,8 @@ const EVE_PAGE={
   return['圓桌討論',[eveP(q.q,'eveQ'),eveFaces('a','','guagua')],[eveSend('我覺得是這個人',!!p,()=>eveTable(p)),eveToBook()]]},
  fear:()=>['你最懷疑誰？',[eveP('紫柔會問那個人：「你最怕明年發生什麼事？」'),eveFaces('a','')],[eveSend('請紫柔問',!!evePick.a,eveDone(()=>{eveNow().fear=evePick.a;eveGo('sigh')})),eveToBook()]],
  vote(){const{who,aid}=evePick,same=who&&who===aid;return['投票',[eveFaces('who','誰是錨點？讓時間停住的人'),eveFaces('aid','誰是共犯？在幫忙隱瞞的人'),...(same?[eveP('錨點和共犯不能是同一個人。','eveWarn')]:[])],[eveSend('就是這兩個人',who&&aid&&!same,eveDone(()=>eveVote(evePick.who,evePick.aid))),eveToBook()]]},
- proof:o=>[`為什麼是${CAST[o.vote[0]].n}？`,[eveP('裝記憶卡、寫字條、開平板的，是同一個人。選兩件證物，合起來只剩這個人。','eveQ'),evePicks(eveItemsHeld(o),2)],[eveSend('就是這兩件',(evePick.ids||[]).length===2,()=>{const ids=evePick.ids;$('eve').close();eveProve(ids)}),eveBtn('重新選人',eveDone(()=>eveGo('vote'))),eveToBook()]],
- proof2(o){const rows=eveAbout(o,o.vote[1]),n=CAST[o.vote[1]].n;return[`共犯是${n}？`,[eveP(rows.length?`選一件，證明${n}早就記得前面幾次。`:`線索本裡沒有跟${n}有關的線索，拿不出證據。`,'eveQ'),evePicks(rows,1)],[eveSend('就是這一件',(evePick.ids||[]).length===1,()=>{const ids=evePick.ids;$('eve').close();eveProve(ids)}),eveBtn('重新選人',eveDone(()=>eveGo('vote'))),eveToBook()]]},
+ proof:o=>[`為什麼是${CAST[o.vote[0]].n}？`,[eveP('裝記憶卡、寫字條、開平板的，是同一個人。選兩件證物，合起來只剩這個人。','eveQ'),evePicks(eveAnchorPicks(o),2)],[eveSend('就是這兩件',(evePick.ids||[]).length===2,()=>{const ids=evePick.ids;$('eve').close();eveProve(ids)}),eveBtn('重新選人',eveDone(()=>eveGo('vote'))),eveToBook()]],
+ proof2(o){const rows=eveAidPicks(o,o.vote[1]),n=CAST[o.vote[1]].n;return[`共犯是${n}？`,[eveP(`選一件，證明${n}早就記得前面幾次。`,'eveQ'),evePicks(rows,1)],[eveSend('就是這一件',(evePick.ids||[]).length===1,()=>{const ids=evePick.ids;$('eve').close();eveProve(ids)}),eveBtn('重新選人',eveDone(()=>eveGo('vote'))),eveToBook()]]},
  why(){const{a,b}=evePick;return[`${CAST[EVE_ANCHOR].n}為什麼這樣做？`,[...EVE_WHY.map((q,i)=>eveChoose('ab'[i],q.q,q.pick.map((s,j)=>[j,el('span',{textContent:s})]),'one'))],[eveSend('這就是原因',Number.isInteger(a)&&Number.isInteger(b),eveDone(()=>eveReason(evePick.a,evePick.b))),eveToBook()]]},
  lost(o){const a=CAST[o.vote[0]]?.n||'那個人',b=CAST[o.vote[1]]?.n||'那個人';return['時鐘又回到 23:00',[eveP(o.vote[0]===EVE_ANCHOR?`錨點是${a}沒錯，可是共犯不是${b}。`:`錨點不是${a}。換一個人想想。`),eveP('線索都還留著，回到第三輪再想想。卡住了可以找 LuLu 要提示。','hint')],[eveBtn('回到第三輪',eveDone(eveAgain),'go'),eveToBook()]]},
  fin:o=>['2027，00:00:01',[eveCard(o),eveP('這一張，馬馬終於沒有閉眼。','eveWide'),el('p',{className:'eveScore'},el('b',{textContent:`完成度 ${eveScore(o)}%`}),el('span',{textContent:EVE_END[o.end]?.rank||''})),el('ul',{className:'eveMarks'},...[true,...eveMarks(o)].map((ok,i)=>{const q=EVE_MARK[i];return el('li',{className:ok?'':'off'},el('span',{textContent:(ok?'✓ ':'✗ ')+q.n}),el('b',{textContent:ok?`＋${q.p}%`:'沒說中'}),...(ok?[]:[el('small',{textContent:'答案：'+q.a})]))})),eveP(`時間重來 ${o.tries} 次，問到 ${EVE_WHO.flatMap(r=>EVE_ASK[r]).filter(q=>eveHas(q.id)).length} 則證詞。${touch?'長按':'在圖片上按右鍵，'}可以存成圖片。`,'hint')],[eveBtn('分享完成度',eveShare,'go'),eveShut('回首頁','alt')]]
