@@ -6,11 +6,11 @@ const t = (name, got, want = true) => { n++; if (got !== want) { bad++; console.
 /* ── 曲譜 ── */
 const songs = JSON.parse(load().run('JSON.stringify(Object.keys(SONGS).map(id=>({every:SONGS[id].every,...songScore(id)})))'));
 const sum = s => s.split(' ').reduce((a, q) => a + +q.split(':')[1], 0), pc = m => m % 12;
-const RANGE = { lead: [67, 86], comp: [54, 72], pad: [55, 72], bass: [40, 55] }; /* 各聲部的合理音域（MIDI 編號，60 是中央 C） */
+const RANGE = { lead: [67, 86], comp: [54, 72], chop: [54, 72], pad: [55, 72], bass: [40, 55] }; /* 各聲部的合理音域（MIDI 編號，60 是中央 C） */
 t('有開頭和調查兩首', songs.map(q => q.id).sort().join(), 'night,open');
 for (const q of songs) {
   t(q.id + ' 至少 16 小節', q.bars.length >= 16); t(q.id + ' 長度', q.len, q.bars.length * 16);
-  q.bars.forEach((b, i) => { for (const k of ['lead', 'bass', 'comp']) t(`${q.id} 第 ${i + 1} 小節的 ${k} 剛好 16 格`, sum(b[k]), 16); if (b.beat !== undefined) t(`${q.id} 第 ${i + 1} 小節的節奏剛好 16 格`, b.beat.length, 16); });
+  q.bars.forEach((b, i) => { for (const k of ['lead', 'bass', 'comp', ...(b.chop ? ['chop'] : [])]) t(`${q.id} 第 ${i + 1} 小節的 ${k} 剛好 16 格`, sum(b[k]), 16); if (b.beat !== undefined) t(`${q.id} 第 ${i + 1} 小節的節奏剛好 16 格`, b.beat.length, 16); });
   t(q.id + ' 照時間排好，從第一拍開始', q.ev.every((e, i) => !i || e.at >= q.ev[i - 1].at) && q.ev[0].at, 0);
   t(q.id + ' 沒有音超過結尾', q.ev.every(e => (!e.v || e.at + e.dur <= q.len + 1e-9) && e.at < q.len && e.dur > 0));
   const tones = q.ev.filter(e => e.v);
