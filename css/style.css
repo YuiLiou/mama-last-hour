@@ -48,6 +48,7 @@ dialog .row{margin-top:14px}
 .casePick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.who .casePick{grid-template-columns:repeat(4,1fr)}.casePick button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:48px;padding:6px 4px;border:2px solid var(--line);background:#0f1a2b;font-weight:700;line-height:1.3}.casePick img{width:44px;height:44px;background:#33435a}.casePick small{color:var(--mute);font-weight:400}.casePick [aria-pressed=true]{border-color:var(--gold);background:#3a3420;color:var(--gold)}
 .caseCard{display:block;height:auto;margin:0 auto 10px}
 /* 結局的完成度 */
+#eve .eveWide{margin:0 0 4px;text-align:center}
 #eve .eveScore{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px;margin:0 0 6px}.eveScore b{color:var(--gold);font-size:1.6rem}.eveMarks{margin:0 0 10px;padding:0;list-style:none}.eveMarks li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:7px 2px;border-top:1px solid #26364f;line-height:1.45}.eveMarks li b{color:var(--gold);font-weight:700}.eveMarks .off span,.eveMarks .off b{color:#ff8a80}.eveMarks small{grid-column:1/-1;padding-left:1.4em;color:var(--mute);font-size:.95rem}
 
 /* 故事的黑畫面和視窗 */
