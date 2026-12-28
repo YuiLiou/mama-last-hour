@@ -1,0 +1,81 @@
+/* 最後一小時：全部的樣式。先看 375 寬的手機，按鈕至少 44px */
+:root{--bg:#0b1320;--panel:#15233a;--line:#3a4c66;--gold:#f0c96d;--ink:#e9edf4;--mute:#b3c0d2;--dark:#17202c;--paper:#ead9ae}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overscroll-behavior:none}
+body{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #8fd0ff;outline-offset:2px}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;display:block}
+.px{image-rendering:pixelated}
+.go,.alt{min-height:48px;font-weight:700}.go{padding:0 24px;border:0;background:var(--gold);color:var(--dark)}.go:disabled{opacity:.45;cursor:default}
+.alt{padding:0 18px;border:2px solid var(--line);background:#0f1a2b}.danger{border-color:#d9434f;color:#ff9d97}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.hint{color:var(--mute);font-size:.9rem;margin:4px 0 0}
+
+/* 走動時畫面上的東西：左上線索本、右上音樂、左下搖桿、右下問話，還有提示和名字 */
+#eveBtn{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));min-height:44px;padding:0 14px;border:2px solid var(--gold);background:#0f1a2bec;color:var(--gold);font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+#musicBtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;padding:0;display:grid;place-items:center;border:2px solid var(--gold);background:#0b1320e6}#musicBtn[aria-pressed=false]{border-color:var(--line)}#musicBtn canvas{width:32px;height:32px;pointer-events:none}
+#act{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;border:3px solid var(--line);background:#15233acc;color:var(--mute);font-weight:700;touch-action:none}
+#act.on{background:var(--gold);border-color:#fff1c4;color:var(--dark)}
+#stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:3px solid #ffffff55;background:#15233a66;pointer-events:none}
+#stick b{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#e9edf4bb}
+#stick.idle{opacity:.55}
+@media(max-height:480px){#act{bottom:calc(14px + env(safe-area-inset-bottom))}}
+#toast{position:fixed;top:calc(66px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-wrap:balance;background:var(--gold);color:var(--dark);font-weight:700;padding:6px 14px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;z-index:3}
+#toast.on{opacity:1}
+#tags{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#tags span{position:absolute;left:0;top:0;white-space:nowrap;font-size:.8rem;line-height:1.3;font-weight:700;padding:0 5px;background:#0b1320c4;will-change:transform}#tags .me{color:var(--gold)}
+
+/* 視窗 */
+dialog{width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:18px;border:3px solid var(--gold);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#060a12a0}
+dialog h2{margin:0 0 10px;font-size:1.3rem;line-height:1.3}
+dialog .row{margin-top:14px}
+#sound label{display:block;font-weight:700}#musicVol{width:100%;height:44px;margin:4px 0 0;accent-color:var(--gold)}
+
+/* NPC 的對話框 */
+#npcTalk{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;box-shadow:none;overflow:hidden;cursor:pointer}#npcTalk[open]{display:grid;align-items:end;justify-items:center}#npcTalk::backdrop{background:none}
+.npcBox{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;width:min(620px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));margin-bottom:calc(16px + env(safe-area-inset-bottom));padding:14px 16px 26px;border:3px solid var(--gold);background:var(--panel)}
+.npcBox img{width:64px;height:64px;background:#33435a}.npcBox img[hidden]+div{grid-column:1/3}.npcBox b{color:var(--gold);font-size:1.05rem}.npcBox p{min-height:3.2em;margin:4px 0 0;font-size:1.1rem;line-height:1.6}#npcRest{opacity:0}
+#npcNext{position:absolute;right:4px;bottom:0;width:44px;height:44px;padding:0;border:0;background:none;color:var(--gold);font-size:1rem;opacity:0}#npcNext.ready{opacity:1;animation:npcWait 1s steps(2,jump-none) infinite}#npcNext:focus-visible{outline:0}@keyframes npcWait{to{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){#npcNext.ready{animation:none}}
+@media(max-height:480px){.npcBox{align-items:center;margin-bottom:calc(10px + env(safe-area-inset-bottom));padding:8px 48px 8px 12px}.npcBox img{width:48px;height:48px}.npcBox p{min-height:0;margin:0}}
+
+/* 大頭照旁邊的一段話、人物清單、選一個的按鈕 */
+.caseSay{display:flex;gap:12px;margin:0 0 12px;padding:10px 12px;border-left:5px solid var(--line);background:#0f1a2b}.caseSay.own{border-color:var(--gold)}.caseSay img{width:48px;height:48px;flex:none;background:#33435a}.caseSay>div{min-width:0}.caseSay b{color:var(--gold)}#eve .caseSay p{margin:2px 0 0}
+.caseFolk li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:2px solid #26364f}.caseFolk img{width:44px;height:44px;flex:none;background:#33435a}.caseFolk div{flex:1;min-width:0;line-height:1.35}.caseFolk div span{display:block;color:var(--mute);font-size:.9rem}.caseFolk button{flex:none;min-height:44px;padding:0 12px}
+.caseFolk .off img{filter:grayscale(1);opacity:.45}.caseFolk .off b{text-decoration:line-through;color:var(--mute)}
+.casePick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.who .casePick{grid-template-columns:repeat(4,1fr)}.casePick button{display:grid;justify-items:center;align-content:center;gap:2px;min-height:48px;padding:6px 4px;border:2px solid var(--line);background:#0f1a2b;font-weight:700;line-height:1.3}.casePick img{width:44px;height:44px;background:#33435a}.casePick small{color:var(--mute);font-weight:400}.casePick [aria-pressed=true]{border-color:var(--gold);background:#3a3420;color:var(--gold)}
+.caseCard{display:block;height:auto;margin:0 auto 10px}
+
+/* 故事的黑畫面和視窗 */
+/* 時間重來的黑畫面：蓋住遊戲和所有按鈕，視窗和對話框還是在上面 */
+#eveDark{position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;gap:10px;background:#000;touch-action:none}#eveDark[hidden]{display:none}#eveDark b{color:var(--gold);font-size:clamp(3.4rem,18vmin,6rem);line-height:1;font-variant-numeric:tabular-nums}#eveDark span{min-height:1.6em;font-size:1.2rem;font-weight:700}
+/* 故事開頭的黑畫面 */
+#eveOpen{-webkit-tap-highlight-color:transparent;position:fixed;inset:0;width:100%;height:100%;overflow-x:hidden;max-width:none;max-height:none;margin:0;padding:24px;border:0;background:#000;box-shadow:none;outline:0}#eveOpen[open]{display:grid;align-content:center;justify-items:center;gap:24px}#eveOpen::backdrop{background:none}
+#eveOpen b{color:var(--gold);font-size:clamp(3rem,16vmin,6rem);line-height:1;font-variant-numeric:tabular-nums}#eveOpenText{display:grid;gap:14px;max-width:26em}#eveOpenText p{margin:0;white-space:pre-line;font-size:1.1rem;line-height:1.7;text-align:center;text-wrap:balance;opacity:0;transition:opacity .7s}#eveOpenText .on{opacity:1}#eveOpenText .eveKey{margin-top:10px;color:var(--gold);font-size:1.6rem;font-weight:700;line-height:1.5}#eveOpenNext{min-width:140px;min-height:44px;padding:0 18px;border:2px solid var(--line);background:none;color:#fff;font-weight:700}#eveOpenNext:disabled{visibility:hidden}
+#eveOpen[open]{align-content:safe center}#eveOpen.recap[open]{gap:14px}#eveOpen.recap #eveOpenTime{font-size:2rem}#eveOpen.recap #eveOpenText{gap:0;width:min(100%,24em)}#eveOpenText h2{margin:0 0 10px;font-size:1.3rem;text-align:center;opacity:0;transition:opacity .4s}#eveOpen.recap p{margin-top:10px;font-size:1rem}
+.eveMeet #eveOpenTime{display:none}.eveMeet #eveOpenText{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 4px;width:min(100%,26em)}.eveMeet h2,.eveMeet p{grid-column:1/-1}#eveOpen.eveMeet p{font-size:1rem}.eveHello{display:grid;align-content:start;justify-items:center;opacity:0;transition:opacity .4s;font-size:.85rem;line-height:1.35;text-align:center}.eveHello img{width:48px;height:48px;margin-bottom:4px;background:#33435a}#eveOpen .eveHello b{font-size:1.05rem;line-height:1.4}
+.eveSeen{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid #26364f;opacity:0;transition:opacity .4s;line-height:1.4}.eveSeen img{width:36px;height:36px;flex:none;background:#33435a}#eveOpen .eveSeen b{display:block;font-size:1rem;line-height:1.4}.eveSeen span{display:block}
+@media(max-height:480px){#eveOpen[open]{gap:12px}#eveOpenText{gap:4px;max-width:40em}}
+@media(max-height:480px) and (min-width:600px){#eveOpen.recap,#eveOpen.eveMeet{padding:10px 24px}#eveOpen.recap[open],#eveOpen.eveMeet[open]{gap:4px}.eveMeet #eveOpenText{grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:none}#eveOpen.recap #eveOpenTime{display:none}#eveOpen.recap #eveOpenText{width:min(100%,46em);max-width:none;grid-template-columns:1fr 1fr;column-gap:24px}#eveOpen.recap h2,#eveOpen.recap p{grid-column:1/-1;margin:2px 0}.eveSeen{padding:3px 0}}
+#eve{width:min(600px,calc(100% - 24px))}#eve p{margin:0 0 10px;line-height:1.6}#eve h3{margin:16px 0 6px;font-size:1.05rem;color:var(--gold)}#eveBody h3:empty{display:none}
+#eveHead{position:sticky;top:-18px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-18px 0 8px;padding:14px 0 6px;background:var(--panel)}#eve #eveHead h2{margin:0}#eveTime{flex:none;padding:2px 10px;border:2px solid var(--gold);color:var(--gold);font-size:1.1rem;font-variant-numeric:tabular-nums}#eveTime[hidden]{display:none}
+#eveFoot{position:sticky;bottom:-18px;margin:14px 0 -18px;padding:8px 0 18px;background:var(--panel)}#eveActs{margin:0}#eve #eveNote{margin:0 0 10px;color:var(--gold);font-weight:700}#eveNote:empty{display:none}#eve button:focus-visible{outline:3px solid #8fd0ff;outline-offset:2px}
+.eveStack{display:grid;gap:8px;margin:0 0 12px}.eveStack button{min-height:48px;padding:8px 14px;text-align:left;font-weight:700;line-height:1.4}.eveStack .proof{border-color:var(--gold);color:var(--gold)}
+.evePaper{margin:0 0 10px;padding:12px 14px;border-left:5px solid #c98f4a;background:var(--paper);color:var(--dark)}.evePaper b{display:block;margin-bottom:4px}#eve .evePaper p{margin:0;white-space:pre-line}
+.eveList{display:grid;grid-template-columns:5.5em minmax(0,1fr);margin:0 0 10px;border:2px solid #26364f}.eveList dt,.eveList dd{margin:0;padding:8px 10px;border-top:2px solid #26364f;line-height:1.5}.eveList dt{color:var(--gold);font-weight:700}.eveList :is(dt:first-of-type,dd:first-of-type){border-top:0}
+.eveFold{margin:0 0 8px}.eveFold>button{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;width:100%;min-height:48px;padding:8px 34px 8px 12px;border:2px solid var(--line);background:#0f1a2b;text-align:left;line-height:1.4;position:relative}.eveFold>button::after{content:'▾';position:absolute;right:12px;top:50%;translate:0 -50%;color:var(--gold)}.eveFold>button[aria-expanded=true]::after{content:'▴'}.eveFold b{color:var(--gold)}.eveFold span:empty{display:none}.eveFold .evePaper{margin:0}
+.eveFolk .eveFold{flex:1 0 100%;margin:0}.eveFolk .eveFold>button{min-height:44px;padding-block:4px}.eveFolk .eveFold ul{margin-top:6px}
+.eveTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}.eveTabs button{min-height:44px;padding:0 4px;border:2px solid var(--line);background:#0f1a2b;font-weight:700}.eveTabs [aria-pressed=true]{border-color:var(--gold);background:#3a3420;color:var(--gold)}
+.eveFolk li{flex-wrap:wrap}.eveFolk ul{flex-basis:100%;margin:0;padding:0 0 4px 1.2em;line-height:1.5}.eveFolk ul li{display:list-item;padding:2px 0;border:0}.eveFolk .none{list-style:none;margin-left:-1.2em;color:var(--mute)}.eveFolk .off ul{opacity:.5}
+#eve .who .casePick{grid-template-columns:repeat(3,1fr)}.one .casePick{grid-template-columns:1fr}.one .casePick button{padding:8px 12px}#eve .eveQ{padding:12px 14px;border-left:5px solid var(--gold);background:#0f1a2b;font-weight:700}#eve .eveWarn{padding:10px 12px;border:2px solid #ff8a80;color:#ffc9c4;font-weight:700}.eveCard{width:min(100%,480px)}
+@media(min-width:560px){#eve .who .casePick{grid-template-columns:repeat(5,1fr)}}
+@media(max-height:480px){#eve{padding:12px 18px}#eve h3{margin:4px 0}#eveHead{top:-12px;margin:-12px 0 4px;padding:8px 0 4px}#eveFoot{bottom:-12px;margin:8px 0 -12px;padding:6px 0 12px}#eve .who .casePick{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}#eve .who .casePick button{grid-template-columns:1fr;min-width:0;padding:4px 0}#eve .who .casePick img{width:36px;height:36px}#eve .one .casePick{grid-template-columns:1fr 1fr}#eve .eveCard{width:auto;max-width:100%;max-height:190px}}
+
+/* 首頁：後面是晚上的民宿 */
+#title{position:fixed;inset:0;overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:14px;padding:calc(20px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:radial-gradient(120% 80% at 50% 50%,#060a12e8 30%,#060a12a8);text-align:center;z-index:4}
+#title p{max-width:22em;margin:0;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}#titleClock{color:var(--gold);font-size:clamp(3.4rem,18vmin,6rem);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+h1{margin:0;font-size:clamp(2rem,9vmin,3rem);line-height:1.2}#title .lead{font-size:1.1rem}#title .warn{padding:10px 14px;border:2px solid #ff8a80;background:#1a0f16cc;color:#ffc9c4;font-weight:700}
+#titleActs{display:grid;gap:10px;width:min(100%,280px);margin-top:4px}#titleActs .go{min-height:56px;font-size:1.2rem}#titleSaved:empty{display:none}#titleSaved{color:var(--gold);font-weight:700}
+@media(max-height:480px){#title{gap:8px}#titleClock{font-size:2.6rem}h1{font-size:1.8rem}#titleActs{display:flex;justify-content:center;width:auto}#titleActs .go{min-height:48px}#title p{max-width:none}#title .warn{padding:4px 14px}#title br{display:none}}

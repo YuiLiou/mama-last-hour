@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1320">
+<meta name="robots" content="noindex">
+<meta name="description" content="跨年夜的 23:00，一直重來。是誰讓時間停住？">
+<meta property="og:title" content="最後一小時｜一個人玩的劇本殺">
+<meta property="og:description" content="跨年夜的 23:00，一直重來。是誰讓時間停住？">
+<title>最後一小時｜馬馬娛樂公司</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="stylesheet" href="css/style.css?v=d79e6113">
+</head>
+<body>
+<canvas id="view" aria-label="跨年夜的民宿"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="toast" role="status"></div>
+<button id="eveBtn" type="button" title="打開線索本" hidden></button>
+<button id="musicBtn" type="button" aria-label="音樂" aria-pressed="true" title="按 P 也可以開關，按住可以調音量" hidden><canvas class="px" width="16" height="16"></canvas></button>
+<div id="stick" class="idle" hidden><b></b></div>
+<button id="act" type="button" hidden>找人問話</button>
+
+<main id="title"><b id="titleClock" aria-hidden="true">23:59</b><h1>最後一小時</h1>
+ <p class="lead">跨年夜的 23:00，一直重來。<br>是誰讓時間停住？</p>
+ <p class="warn">會看到第二季劇本的全部真相。還沒玩過真人場，先不要打開！</p>
+ <p>你是茶哥，問話、找線索，<br>三輪之後說出真相。猜錯會重來。</p>
+ <p id="titleSaved" role="status">載入中</p>
+ <div id="titleActs"></div>
+ <p class="hint" id="titleKeys"></p>
+</main>
+
+<dialog id="sound" aria-labelledby="soundTitle"><h2 id="soundTitle">音樂</h2><label>音量<input id="musicVol" type="range" min="0" max="100" step="5"></label><div class="row"><button class="go" type="button" data-close>關閉</button></div></dialog>
+<dialog id="npcTalk" aria-labelledby="npcName"><div class="npcBox"><img id="npcFace" class="px" alt=""><div><b id="npcName"></b><p aria-live="polite"><span id="npcText"></span><span id="npcRest"></span></p></div><button id="npcNext" type="button">▼</button></div></dialog>
+<div id="eveDark" aria-hidden="true" hidden><b id="eveDarkTime"></b><span id="eveDarkLap"></span></div>
+<dialog id="eveOpen" aria-label="故事開頭"><b id="eveOpenTime"></b><div id="eveOpenText"></div><button id="eveOpenNext" type="button"></button></dialog>
+<dialog id="eve" aria-labelledby="eveTitle"><div id="eveHead"><h2 id="eveTitle"></h2><b id="eveTime" hidden></b></div><div id="eveBody"></div><div id="eveFoot"><p id="eveNote" role="status"></p><div class="row" id="eveActs"></div></div></dialog>
+
+<!-- 順序有意義：後面的檔案一載入就會用到前面的東西 -->
+<script src="js/base.js?v=c4ecdf92"></script>
+<script src="js/map.js?v=cb7f20c3"></script>
+<script src="js/art.js?v=e023cef5"></script>
+<script src="js/lake.js?v=ed489955"></script>
+<script src="js/play.js?v=4576df3f"></script>
+<script src="js/npc-talk.js?v=a1c34287"></script>
+<script src="js/story-lines.js?v=d5aa11cd"></script>
+<script src="js/story.js?v=5bf2cfdd"></script>
+<script src="js/scene.js?v=e54c86f9"></script>
+<script src="js/sound/songs.js?v=175c375a"></script>
+<script src="js/sound/synth.js?v=0620b6f2"></script>
+<script src="js/sound/music.js?v=451e907f"></script>
+<script src="js/title.js?v=0c1732d5"></script>
+<script src="unstick.js?v=729eaffa" data-taps="play" defer></script>
+</body>
+</html>
