@@ -3,7 +3,7 @@
 const faceOf=r=>{const i=new Image;i.src=FACE[r].src;i.alt='';i.className='px';return i};
 const npcMan=r=>eveMen().find(m=>m.r===r)||null;
 /* 離面前那一點最近的人。減 12 是讓人比旁邊的東西優先 */
-function npcNear(px,py){let best=null;for(const m of eveMen()){if(Math.hypot(m.x-S.x,m.y-S.y)>=30)continue;const d=Math.hypot(m.x-px,m.y-py)-12;if(!best||d<best.d)best={npc:m.r,x:m.x,y:m.y,d}}
+function npcNear(px,py){let best=null;for(const m of eveMen()){if(m.gone||Math.hypot(m.x-S.x,m.y-S.y)>=30)continue;const d=Math.hypot(m.x-px,m.y-py)-12;if(!best||d<best.d)best={npc:m.r,x:m.x,y:m.y,d}}
  if(best){const q=eveTask(best.npc),m=best;m.word=q.word;m.mark=q.mark;m.use=()=>{const x=m.x-S.x,y=m.y-S.y;S.dir=Math.abs(x)>Math.abs(y)?(x<0?1:2):(y<0?3:0);q.run()}}return best}
 
 function person(g,role,x,y,dir,f){g.fillStyle='#00000055';g.fillRect(x-7,y-1,14,3);g.drawImage(IMG[role],f*32,dir*32,32,32,x-16,y-30,32,32)}
@@ -14,13 +14,13 @@ function npcItems(g,r,cx,cy,t){return eveMen().flatMap((m,i)=>{const x=Math.roun
 
 /* ── 頭上的名字 ── 疊在一起時往上錯開，最多往上 5 行。茶哥的先排，再來是站得比較前面的人 */
 const TAG_H=19,TAG={};
-function tags(cx,cy){const list=[{r:HERO,x:S.x,y:S.y},...eveMen()].flatMap(m=>{const e=TAG[m.r]??=(()=>{const e=el('span',{textContent:CAST[m.r].n,className:m.r===HERO?'me':''});$('tags').append(e);return e})(),x=m.x-cx,y=m.y-31-cy;
+function tags(cx,cy){const men=eveMen();for(const r in TAG)if(r!==HERO&&!men.some(m=>m.r===r))TAG[r].hidden=true;const list=[{r:HERO,x:S.x,y:S.y},...men].flatMap(m=>{const e=TAG[m.r]??=(()=>{const e=el('span',{textContent:CAST[m.r].n,className:m.r===HERO?'me':''});$('tags').append(e);return e})(),x=m.x-cx,y=m.y-31-cy;
   return(e.hidden=x<-40||y<0||x>VW+40||y>VH+40)?[]:[{e,x:x*scale,y:y*scale,first:m.r===HERO}]}),done=[];
  for(const a of list.sort((a,b)=>b.first-a.first||b.y-a.y)){const w=a.e.w||=a.e.offsetWidth,low=a.y;for(let hit;low-a.y<TAG_H*5&&(hit=done.find(b=>Math.abs(a.x-b.x)<(w+b.w)/2+2&&Math.abs(a.y-b.y)<TAG_H));)a.y=hit.y-TAG_H;
   a.w=w;done.push(a);a.e.style.transform=`translate(${Math.round(a.x)}px,${Math.round(a.y)}px) translate(-50%,-100%)`}}
 
 /* 放大鏡：還有新問題的人、還沒檢查的東西。正對著的那一個已經有箭頭，就不畫 */
-function marks(g,r,cx,cy,t){const up=33+Math.ceil(20/scale),all=[...(eveFree()?eveThings().filter(q=>q.mark&&!(near&&near.eve===q.id)).map(q=>[q.x,q.y-24]):[]),...eveMen().filter(m=>!(near&&near.npc===m.r)&&eveTask(m.r).mark).map(m=>[m.x,m.y-up])];
+function marks(g,r,cx,cy,t){const up=33+Math.ceil(20/scale),all=[...(eveFree()?eveThings().filter(q=>q.mark&&!(near&&near.eve===q.id)).map(q=>[q.x,q.y-24]):[]),...eveMen().filter(m=>!m.gone&&!(near&&near.npc===m.r)&&eveTask(m.r).mark).map(m=>[m.x,m.y-up])];
  for(const[X,Y]of all){const x=Math.round(X-cx)-6,y=Math.round(Y-cy)-15+(Math.sin(t*3+X)>0?1:0);if(x<-12||y<-14||x>VW||y>VH)continue;
   r(x+2,y,6,1,INK);r(x+1,y+1,8,1,INK);r(x,y+2,10,6,INK);r(x+1,y+8,8,1,INK);r(x+2,y+9,6,1,INK);r(x+8,y+8,3,3,INK);r(x+10,y+10,3,3,INK);
   r(x+2,y+1,6,8,'#f0c96d');r(x+1,y+2,8,6,'#f0c96d');r(x+3,y+2,4,6,'#d9f2ff');r(x+2,y+3,6,4,'#d9f2ff');r(x+3,y+3,2,1,'#fff');r(x+3,y+4,1,1,'#fff');r(x+9,y+9,1,1,'#c98f4a');r(x+10,y+10,2,2,'#c98f4a')}}

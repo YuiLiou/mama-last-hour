@@ -45,7 +45,7 @@ const MUSIC=(()=>{
   r(5,2,9,3,c);r(5,5,2,7,c);r(12,5,2,5,c);r(2,10,5,4,c);r(9,8,5,4,c);if(on){r(6,2,7,1,'#fff1b0');r(3,10,2,1,'#fff1b0');r(10,8,2,1,'#fff1b0')}
   else for(let i=1;i<15;i++){r(i-1,i,4,1,'#0f1a2b');r(i,i,2,1,'#ff7d78')}}
  if(window.MutationObserver)new MutationObserver(sync).observe($('act'),{attributes:true,attributeFilter:['hidden']});
- function toggle(){on=!on;store.set({music:on});paintBtn();if(on){poke();if(ctx&&timer===0)sync()}else sync();toast(on?'音樂開了':'音樂關了')}
+ function toggle(){on=!on;store.set({music:on});paintBtn();if(on){poke();if(ctx&&timer===0)sync()}else sync();toast(on?'聲音開了':'聲音關了')}
  function volume(v){vol=clamp(+v||0,0,1);store.set({musicVol:vol});if(ctx&&timer)glide(level.gain,vol,.35)}
  /* 按一下開關；按住半秒（或按右鍵）調音量 */
  let hold=0,held=false;const drop=()=>{clearTimeout(hold);hold=0};
