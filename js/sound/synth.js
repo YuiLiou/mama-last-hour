@@ -7,9 +7,8 @@ const chipSynth=(()=>{
  const VOICE={
   flute:{h:[1,.32,.16,.05,.03],a:.045,d:.5,s:.72,r:.09,v:.165,echo:.3},
   reed:{h:pulse(.5,5),a:.03,d:.4,s:.6,r:.07,v:.18,echo:.25},
-  /* scoop 從低一點滑上來，vib 長音後半的抖音 */
-  sax:{h:[1,.62,.5,.34,.3,.16,.12,.08,.05,.03],a:.022,d:.5,s:.8,r:.05,v:.21,echo:.22,scoop:.965,vib:.009},
-  brass:{h:[1,.8,.62,.5,.36,.26,.18,.12,.08,.05],a:.012,d:.12,s:.6,r:.05,v:.19,echo:.14},
+  /* 鋼琴：主旋律、伴奏、低音，伴奏放開後多響一下，像踩著踏板 */
+  piano:{h:[1,.5,.3,.17,.11,.07,.05,.03,.02],a:.005,d:.9,s:.12,r:.3,v:.24,echo:.16},keys:{h:[1,.4,.2,.1,.06,.03],a:.006,d:.5,s:.12,r:.45,v:.1,echo:.12},low:{h:[1,.7,.45,.26,.16,.09,.05],a:.008,d:1.6,s:.16,r:.4,v:.13,echo:.05},
   bell:{h:[1,0,.22,0,.1,0,.04],a:.006,d:.55,s:.16,r:.18,v:.15,echo:.35},
   box:{h:[1,.08,0,.2,0,0,.05],a:.005,d:.7,s:.12,r:.3,v:.23,echo:.4},
   chip:{h:pulse(.25,5),a:.006,d:.16,s:.6,r:.035,v:.205,echo:.16},
@@ -34,17 +33,15 @@ const chipSynth=(()=>{
  const kits=new WeakMap(),kit=ctx=>{let k=kits.get(ctx);if(!k){k={hits:hits(ctx),wave:{}};for(const n in VOICE){const h=VOICE[n].h,im=new Float32Array(h.length+1);h.forEach((x,i)=>{im[i+1]=x});k.wave[n]=ctx.createPeriodicWave(new Float32Array(im.length),im)}kits.set(ctx,k)}return k};
  /* 一首曲子的線路：聲音 → 濾掉刺耳的高音 → out，另外接一條淡淡的回音 */
  function rig(ctx,score){const r=ROOM[score.id],out=ctx.createGain(),dry=ctx.createBiquadFilter(),wet=ctx.createDelay(1.5),soft=ctx.createBiquadFilter(),back=ctx.createGain();
-  dry.type=soft.type='lowpass';dry.frequency.value=r.cut;dry.Q.value=.5;soft.frequency.value=1800;soft.Q.value=.5;wet.delayTime.value=score.step*3;back.gain.value=.32;
+  dry.type=soft.type='lowpass';dry.frequency.value=r.cut;dry.Q.value=.5;soft.frequency.value=1800;soft.Q.value=.5;wet.delayTime.value=score.step*score.bar*3/16;back.gain.value=.32;
   dry.connect(out);wet.connect(soft);soft.connect(dry);soft.connect(back);back.connect(wet);
   return{ctx,out,dry,wet,kit:kit(ctx),gain:r.gain*SONGS[score.id].vol,step:score.step}}
- const done=function(){this.disconnect();this.tail.disconnect();if(this.send)this.send.disconnect();if(this.wave){this.wave.disconnect();this.sway.disconnect()}};
+ const done=function(){this.disconnect();this.tail.disconnect();if(this.send)this.send.disconnect()};
  /* 在 t 秒彈一個音 */
  function play(g,e,t){const c=g.ctx,env=c.createGain(),p=env.gain;let o;
   if(e.part==='beat'){o=c.createBufferSource();o.buffer=g.kit.hits[e.hit];p.setValueAtTime(HIT[e.hit][1]*e.g*g.gain,t);o.connect(env);env.connect(g.dry);o.start(t)}
   else{const v=VOICE[e.v],top=v.v*e.g*g.gain,a=v.a,end=t+Math.max(a+.02,e.dur*g.step-v.r*.6),stop=end+v.r*7;
    o=c.createOscillator();o.setPeriodicWave(g.kit.wave[e.v]);o.frequency.value=e.f;
-   if(v.scoop){o.frequency.setValueAtTime(e.f*v.scoop,t);o.frequency.exponentialRampToValueAtTime(e.f,t+.05)}
-   if(v.vib&&stop-t>.45){const w=o.wave=c.createOscillator(),d=o.sway=c.createGain();w.frequency.value=5.6;d.gain.setValueAtTime(0,t);d.gain.setValueAtTime(0,t+.18);d.gain.linearRampToValueAtTime(e.f*v.vib,t+.4);w.connect(d);d.connect(o.frequency);w.start(t);w.stop(stop)}
    p.setValueAtTime(0,t);p.linearRampToValueAtTime(top,t+a);p.setTargetAtTime(top*v.s,t+a,v.d);p.setTargetAtTime(0,end,v.r);
    o.connect(env);env.connect(g.dry);
    if(v.echo){const s=o.send=c.createGain();s.gain.value=v.echo;env.connect(s);s.connect(g.wet)}

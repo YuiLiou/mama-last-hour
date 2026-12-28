@@ -13,7 +13,7 @@ const MUSIC=(()=>{
  const quiet=f=>{try{const p=f();if(p&&p.catch)p.catch(()=>{})}catch{}};
 
  /* ── 曲子 ── i 是下一個要排的音，t0 是這一輪從第幾秒開始 */
- function enter(){const{ev,len,step}=deck.score;let s=Math.ceil(ev[deck.i].s/16)*16;if(s>=len)s=0;deck.i=ev.findIndex(e=>e.s>=s);deck.t0=now()+.08-s*step;deck.rig=chipSynth.rig(ctx,deck.score);deck.rig.out.connect(level)}
+ function enter(){const{ev,len,step,bar}=deck.score;let s=Math.ceil(ev[deck.i].s/bar)*bar;if(s>=len)s=0;deck.i=ev.findIndex(e=>e.s>=s);deck.t0=now()+.08-s*step;deck.rig=chipSynth.rig(ctx,deck.score);deck.rig.out.connect(level)}
  /* 換一首：舊的 0.8 秒淡出，新的從頭開始。還沒有那首曲子就不換 */
  function play(id){const d=deck,old=d.rig;if(!SONGS[id]||d.score.id===id)return;d.score=songScore(id);d.i=0;if(!ctx)return;if(old){old.out.gain.setTargetAtTime(0,now(),.25);setTimeout(()=>old.out.disconnect(),2500)}enter();if(timer)fill()}
  function fill(){const d=deck,{ev,len,step}=d.score,to=now()+AHEAD,lag=now()-(d.t0+ev[d.i].at*step);
