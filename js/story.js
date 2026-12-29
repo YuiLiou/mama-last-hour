@@ -127,22 +127,24 @@ function eveNightTick(){const q=eveNight,box=$('eveDark'),d=q?clock-q.at:-1;if(b
  const back=clamp((d-EVE_FADE)/EVE_SPIN,0,1),m=REDUCED?back<1?EVE_LAST:0:Math.round(EVE_LAST*(1-back)**2),now=`23:${String(m).padStart(2,'0')}`,lap=m?'':`第 ${q.lap} 次`;
  if($('eveDarkTime').textContent!==now)$('eveDarkTime').textContent=now;if($('eveDarkLap').textContent!==lap)$('eveDarkLap').textContent=lap;
  if(q.reset&&d>=EVE_FADE){const f=q.reset;q.reset=null;f();sfx('rewind',eveSong(eveNow()))}}
-/* 有字的黑畫面（故事開頭、每一輪結束的回顧）：變黑之後，rows 一列一列浮出來，全部跑完才出現往下走的按鈕（go），中途點畫面不會跳過，也不放提示（專案主人決定的）。電腦按空白鍵，字直接全部出來（eveKey）；按 Esc 可以直接跳過。
+/* 有字的黑畫面（故事開頭、每一輪結束的回顧）：變黑之後，rows 一列一列浮出來，全部跑完才出現往下走的按鈕（go），畫面上不放提示（專案主人決定的）。點畫面或按空白鍵，字直接全部出來（eveRush）；按 Esc 可以直接跳過。
    gap 是隔幾秒出來一列，某一列要停久一點就給它 hold；有 solo 的列輪流出現在同一個位置，換下一列就收起來；after 是看完後馬上要做的事，畫面會留著黑的；沒有 after 就慢慢亮起來。skip 是按 Esc 時做的事，平常跟 after 一樣，有下一頁時要另外給，才會連下一頁一起跳過；jump 是第幾列，有給就在右上角放「略過」，按了直接看那一列（只有人物介紹有，專案主人要的）；dark 是接著上一頁，一開始就是黑的 */
-const EVE_LEAD=.5,EVE_LINE=1.1,EVE_ROW=.3; /* 變黑之後，隔幾秒出來第一句；一句話、回顧的一列，各隔幾秒。專案主人試過 0.65 和 0.2，說要放慢，趕時間的人按空白鍵（2026-12-29） */
+const EVE_LEAD=.5,EVE_LINE=1.1,EVE_ROW=.3; /* 變黑之後，隔幾秒出來第一句；一句話、回顧的一列，各隔幾秒。專案主人試過 0.65 和 0.2，說要放慢，趕時間的人點畫面或按空白鍵（2026-12-29） */
 let eveIntro=null;
 function eveCurtain({name,time,rows,gap,go,cls='',after=null,skip=after,jump=0,dark=false}){const box=$('eveOpen');eveIntro={at:clock-(dark?EVE_FADE:0),out:0,gap,after,skip};box.className=cls;box.setAttribute('aria-label',name);$('eveOpenTime').textContent=time;let sum=0;for(const e of rows){e.base=e.className;e.from=sum;sum+=e.hold||gap}eveIntro.total=sum;eveIntro.jump=jump?rows[jump].from:0;$('eveOpenText').replaceChildren(...rows);$('eveOpenNext').textContent=go;$('eveOpenNext').disabled=true;if(!box.open)show('eveOpen');eveIntroTick();box.scrollTop=0}
 const eveIntroAll=q=>clock-q.at>=EVE_FADE+EVE_LEAD+q.total;
 function eveIntroTick(){const q=eveIntro,box=$('eveOpen');if(!q)return;if(q.at<clock&&!box.open){eveIntro=null;if(q.skip)q.skip();return}
  const d=clock-q.at,all=eveIntroAll(q),no=!q.jump||d<EVE_FADE+.6||d>=EVE_FADE+EVE_LEAD+q.jump;if($('eveOpenSkip').hidden!==no)$('eveOpenSkip').hidden=no;[...$('eveOpenText').children].forEach(e=>{const on=(e.base+(d-EVE_FADE-EVE_LEAD>=e.from&&!(e.solo&&d-EVE_FADE-EVE_LEAD>=e.from+e.hold)?' on':'')).trim();if(e.className!==on)e.className=on});const b=$('eveOpenNext');if(all&&b.disabled&&!q.out){b.disabled=false;b.focus({preventScroll:true})}
  box.style.opacity=String(q.out?Math.max(0,1-(clock-q.out)/EVE_WAKE):Math.min(1,d/EVE_FADE));if(q.out&&clock-q.out>=EVE_WAKE){eveIntro=null;box.close()}}
-/* 黑畫面按空白鍵：字還沒出完就直接出完，人物介紹是換下一個人；都出完了就等於按下面的按鈕。剛換頁的一瞬間不算，按著不放也不算，才不會連按就漏看。回傳 true 代表這一下已經用掉了 */
+/* 黑畫面點一下或按空白鍵：字還沒出完就直接出完，人物介紹是換下一個人。都出完了，空白鍵等於按下面的按鈕，點畫面沒有作用。剛換頁的一瞬間不算，按著不放也不算，才不會連按就漏看。回傳 true 代表這一下已經用掉了 */
 function eveRush(){const q=eveIntro;if(!q||q.out||eveIntroAll(q)||clock-q.at<EVE_FADE+.3)return;const d=clock-q.at-EVE_FADE-EVE_LEAD,now=[...$('eveOpenText').children].find(e=>e.solo&&d<e.from+e.hold);q.at-=(now?d<now.from?now.from:now.from+now.hold:q.total)-d;eveIntroTick()}
+/* 點完字全部出來，按鈕可能剛好冒在手指下面，所以 0.3 秒內不能按 */
+$('eveOpen').onclick=e=>{if(e.target===$('eveOpenNext')||e.target===$('eveOpenSkip'))return;const q=eveIntro,was=q&&eveIntroAll(q);eveRush();if(q&&!was&&eveIntroAll(q))q.tap=clock};
 let eveKeyUp=false; /* 這一下已經用掉了，放開時不要再按到剛出現的按鈕 */
 function eveKey(e){if(e.code!=='Space'||!$('eveOpen').open||e.target===$('eveOpenSkip'))return false;const q=eveIntro;if(!e.repeat){if(q&&!q.out&&eveIntroAll(q)){if(e.target===$('eveOpenNext'))return false;$('eveOpenNext').click()}else eveRush()}return eveKeyUp=true}
 addEventListener('keyup',e=>{if(e.code==='Space'&&eveKeyUp){eveKeyUp=false;e.preventDefault()}});
 $('eveOpenSkip').onclick=()=>{const q=eveIntro;if(!q||!q.jump||$('eveOpenSkip').hidden)return;q.at=clock-EVE_FADE-EVE_LEAD-q.jump;eveIntroTick()};
-$('eveOpenNext').onclick=()=>{const q=eveIntro;if(!q||q.out||!eveIntroAll(q))return;if(q.after){eveIntro=null;q.after();if(!eveIntro)$('eveOpen').close();return}else q.out=clock;eveIntroTick()};
+$('eveOpenNext').onclick=()=>{const q=eveIntro;if(!q||q.out||!eveIntroAll(q)||clock-q.tap<.3)return;if(q.after){eveIntro=null;q.after();if(!eveIntro)$('eveOpen').close();return}else q.out=clock;eveIntroTick()};
 /* 故事開頭：從第一句到信封一都是黑畫面，一頁接一頁，中間不亮起來。情境 → 嫌疑人 → 你是誰 → 信封一，收好信封才亮。
    進度記在 open、card（你是誰）、env（信封一），重新整理會從那一頁接著說。電腦按 Esc 跳到下一段。
    第一輪拍完合照，時鐘倒轉之後也接著黑畫面：LuLu 開口（wake）→ 要查的三件事（card），看完才亮 */
