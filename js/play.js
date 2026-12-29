@@ -32,7 +32,7 @@ function menuKey(e,d){const m=MENUS.map($).find(m=>m.open);if(!m)return false;if
  return false}
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey){keys.clear();return}const d=MAP[e.code],on=e.target&&e.target.tagName==='BUTTON';
  if(e.code==='KeyP'&&!e.repeat&&playing)return toggleMusic();
- if(open()){if(menuKey(e,d))e.preventDefault();return}
+ if(open()){if(eveKey(e)||menuKey(e,d))e.preventDefault();return}
  if(!playing)return;
  if(d){keys.add(d);e.preventDefault()}
  else if(isUse(e)&&(!on||e.target===$('act'))){e.preventDefault();if(!e.repeat)interact()}});
