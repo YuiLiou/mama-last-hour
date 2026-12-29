@@ -68,9 +68,9 @@ const eveWhere=r=>{const m=eveMen().find(m=>m.r===r);if(!m||m.gone)return'';cons
 /* ───────── 走過去、按按鈕 ───────── */
 /* 這個人現在問得到的問題 */
 const eveTopics=r=>{const o=eveNow();return EVE_ASK[r].filter(q=>!eveHas(q.id)&&q.r<=o.round&&(!q.late||o.late)&&(o.round>q.r||!q.at||o.min>=q.at)&&(q.need||[]).every(eveHas))};
-/* 第二輪起分成重點和閒聊：閒聊沒有放大鏡、不花時間、不算證詞。第一輪不分 */
+/* 第二輪起分成重點和閒聊：閒聊不花時間、不算證詞，但是頭上一樣有放大鏡（專案主人要的）。第一輪不分 */
 const eveChat=q=>!!q.chat&&eveNow().round>0,eveKeys=r=>eveTopics(r).filter(q=>!eveChat(q));
-/* 這一輪的重點和能看的都做完了，就提醒玩家去找 LuLu */
+/* 這一輪的重點和能看的都做完了，就提醒玩家去找 LuLu；閒聊不用聊完 */
 const eveNoMore=()=>!eveThings().some(q=>q.mark)&&!EVE_WHO.some(r=>!eveAsleep(r)&&!eveAway(r)&&eveKeys(r).length);
 /* 現在沒事可做時，這一輪之後最早幾分會有新的事：有人回來、東西出現、有新問題可以問。0 是沒有了 */
 function eveNext(){const o=eveNow(),end=o.round===3&&!o.late?EVE_LATE:EVE_LAST,ask=EVE_WHO.flatMap(r=>EVE_ASK[r]).filter(q=>!eveHas(q.id)&&!eveChat(q)),list=[...(o.late?[]:EVE_STAND.filter(([,s])=>EVE_WHO.some(r=>eveAway(r)&&s[r]&&eveKeys(r).length)).map(([m])=>m)),
@@ -78,7 +78,7 @@ function eveNext(){const o=eveNow(),end=o.round===3&&!o.late?EVE_LATE:EVE_LAST,a
 function eveWait(m){const o=eveNow(),was=o.min;if(!eveFree()||m<=was)return;eveSpend(m-was);if(eveFree()&&!eveBell(was))toast(eveClock(o.min))}
 /* 某個 NPC 現在能做什麼：{word 按鈕上的字, mark 頭上要不要畫放大鏡, run} */
 function eveTask(r){const o=eveNow();if(r==='lulu')return{word:'找 LuLu',mark:eveFree()&&(o.round===2&&!o.act||eveNoMore()),run:()=>evePage('lulu')};
- return{word:eveAsleep(r)?'叫醒':'問話',mark:eveFree()&&!eveAsleep(r)&&eveKeys(r).length>0,run:()=>{eveWith=r;evePage('npc')}}}
+ return{word:eveAsleep(r)?'叫醒':'問話',mark:eveFree()&&!eveAsleep(r)&&eveTopics(r).length>0,run:()=>{eveWith=r;evePage('npc')}}}
 /* 現在看得到的東西：同一個位置只留最新的那一件（字條每一輪多一行） */
 function eveThings(){const o=eveNow(),spots=eveProps(),all={};for(const id in EVE_CLUE){const q=EVE_CLUE[id];if(!q.at||q.r>o.round||(q.from||0)>o.min)continue;const p=spots[id]||spots[Object.keys(EVE_CLUE).find(j=>spots[j]&&EVE_CLUE[j].at.join()===q.at.join())];all[p.join()]={id,p,art:q.art,n:q.n,mark:!eveHas(id)}}
  return[...Object.values(all),{id:'camera',p:spots.camera,art:'camera',n:'茶哥的相機',mark:false}].map(q=>({...q,x:(q.p[0]+.5)*T,y:q.p[1]*T+14}))}
@@ -92,7 +92,7 @@ const eveLines=(list,r)=>list.map(s=>s.startsWith('p:')?eveSpeak('kucha',s.slice
 const eveFill=s=>s.replaceAll('{lap}',eveNow().lap).replaceAll('{past}',eveNow().lap-1);
 /* 聽完最後一句才算問過，也才花時間 */
 function eveAsk(r,q){if(!eveFree()||!eveTopics(r).includes(q))return;if($('eve').open)$('eve').close();
- npcSay(eveLines(q.a,r),()=>{npcPast.page='npc'+r;if(!eveFree()||eveHas(q.id))return;eveGet(q.id);const was=eveNow().min,chat=eveChat(q);eveSpend(q.free||chat?0:EVE_ASK_MIN);if(!chat)sfx('note');if(!eveFree())return;const bell=eveBell(was);if(eveAway(r)){if(!bell)toast(`${CAST[r].n}說要離開一下`);return}if(bell)return;if(eveNoMore())toast('都查過了，去找 LuLu');else if(!chat)toast('記在線索本了');if(eveTopics(r).length&&!eveAsleep(r))evePage('npc')})}
+ npcSay(eveLines(q.a,r),()=>{npcPast.page='npc'+r;if(!eveFree()||eveHas(q.id))return;eveGet(q.id);const was=eveNow().min,chat=eveChat(q);eveSpend(q.free||chat?0:EVE_ASK_MIN);if(!chat)sfx('note');if(!eveFree())return;const bell=eveBell(was);if(eveAway(r)){if(!bell)toast(`${CAST[r].n}說要離開一下`);return}if(bell)return;if(eveNoMore())toast(EVE_WHO.some(k=>eveTask(k).mark)?'重點都查過了，可以去找 LuLu':'都查過了，去找 LuLu');else if(!chat)toast('記在線索本了');if(eveTopics(r).length&&!eveAsleep(r))evePage('npc')})}
 function eveLook(id){if(!eveFree()||!calm())return;if(id==='camera')return evePage(eveNow().round<3?'shoot':'lens');
  const was=eveNow().min;eveClueAt=id;if(!eveHas(id)){eveGet(id);sfx('clue');eveSpend(EVE_LOOK_MIN);eveBell(was)}evePage('clue')}
 /* 時間往前走。到了就換下一段：第四輪先進排除輪，其他的收尾 */
@@ -281,7 +281,7 @@ const EVE_PAGE={
  lens:()=>['茶哥的相機',[evePaper('信封三',EVE_ENVELOPE[2])],[eveShut()]],
  shoot:o=>!o.round?['大合照',[eveP(`現在是 ${eveClock(o.min)}。拍完合照，就等著一起倒數了。`),eveP('還想跟誰聊聊，就先不要拍。','hint')],[eveBtn('喊大家合照',eveDone(eveClose),'go'),eveShut('再聊一下','alt')]]
   :['大合照',[eveP(o.round===2&&!o.act?'還沒決定要改變哪一件事。拍完合照，這一輪就結束了。':`現在是 ${eveClock(o.min)}。拍完合照，這一輪就結束了。`),eveP('沒看的東西會收進線索本，沒問的話下一輪還能問。','hint')],[eveBtn('喊大家合照',eveDone(eveClose),'go'),eveShut('再調查一下','alt')]],
- lulu:o=>{const next=eveNoMore()?eveNext():0;return['LuLu',[eveP(next?'現在沒有新的可以查。可以等一下，或往下走。':!o.round?'23:59 拍大合照。在那之前，先去跟大家聊聊。':o.round<3?`${eveRound(o)}，今晚第 ${o.lap} 次。23:59 之前，去問清楚。`:o.late?'排除輪開始了。準備好，就來投票。':`第四輪，今晚第 ${o.lap} 次。23:35 開始排除輪。`),eveP('現在要想的：'+EVE_AIM[evePart(o)],'eveQ'),eveStack(...(next?[eveBtn(`等到 ${eveClock(next)}`,eveDone(()=>eveWait(next)))]:[]),...(o.round===2?[Object.assign(eveBtn(o.act?`一起行動：${o.act[0]}`:'一起行動：改變今晚的一件事',()=>evePage('act'),'go'),{disabled:!!o.act})]:[]),
+ lulu:o=>{const next=eveNoMore()?eveNext():0;return['LuLu',[eveP(next?'現在沒有新的重點可以查。可以等一下，或往下走。':!o.round?'23:59 拍大合照。在那之前，先去跟大家聊聊。':o.round<3?`${eveRound(o)}，今晚第 ${o.lap} 次。23:59 之前，去問清楚。`:o.late?'排除輪開始了。準備好，就來投票。':`第四輪，今晚第 ${o.lap} 次。23:35 開始排除輪。`),eveP('現在要想的：'+EVE_AIM[evePart(o)],'eveQ'),eveStack(...(next?[eveBtn(`等到 ${eveClock(next)}`,eveDone(()=>eveWait(next)))]:[]),...(o.round===2?[Object.assign(eveBtn(o.act?`一起行動：${o.act[0]}`:'一起行動：改變今晚的一件事',()=>evePage('act'),'go'),{disabled:!!o.act})]:[]),
    ...(o.round<3?[eveBtn(o.round?'結束這一輪，拍合照':'可以拍合照了',()=>evePage('shoot'))]:o.late?[eveBtn('我想好了，開始投票',eveDone(eveClose),'go')]:[eveBtn('不等了，開始排除輪',eveDone(()=>eveGo('late')),'go')]),
    eveBtn('給我一點提示',eveHint),...(o.round?[eveBtn('我有問題',()=>evePage('faq'))]:[]))],[eveShut('回去調查'),eveBtn('先離開',()=>evePage('quit'))]]},
  faq:()=>['問 LuLu',[eveStack(...EVE_FAQ.map(([q],i)=>eveBtn(q,()=>{eveFaqAt=i;evePage('answer')})))],[eveBtn('回上一頁',()=>evePage('lulu'),'go')]],
