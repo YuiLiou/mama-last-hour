@@ -286,10 +286,10 @@ const eveAskList=(r,all)=>{const one=q=>{const b=eveBtn(q.q,()=>eveAsk(r,q));if(
  return eveStack(...(eveNow().round?[...cap('重點',...key.map(one)),...cap('閒聊，不花時間',...chat.map(one))]:all.map(one)))};
 /* 這一輪都查完了，LuLu 說接下來要做什麼，不要再叫玩家去問話 */
 const eveReady=o=>!o.round?'都聊得差不多了。準備好，就拍大合照。':'重點都查得差不多了。'+(o.round===3?'準備好，就開始排除輪。':o.round===2&&!o.act?'先決定要改變今晚的哪一件事。':'準備好，就拍合照。');
-/* 這一輪還缺什麼才能拍合照（專案主人要的：沒調查完不能直接跳到合照）。空的就是可以拍。閒聊不算；現在沒事做、但晚一點還有新的事，也要等到。
+/* 這一輪還缺什麼才能拍合照（專案主人要的：沒調查完不能直接跳到合照）。空的就是可以拍。閒聊不算；現在沒事做、但晚一點還有新的事件，也要等到。
    不會卡住：一定還有人可以問、東西可以看，或可以等；時間走到 23:59 還是會自己拍 */
 const eveLack=()=>{const ask=EVE_WHO.filter(r=>!eveAsleep(r)&&!eveAway(r)&&eveKeys(r).length).map(r=>CAST[r].n),look=eveThings().filter(q=>q.mark).length,next=eveNext();
- return[...(ask.length?[`還有話沒問：${ask.join('、')}`]:[]),...(look?[`還有 ${look} 樣東西沒檢查`]:[]),...(next?[`${eveClock(next)} 還會有新的事`]:[])]};
+ return[...(ask.length?[`還有話沒問：${ask.join('、')}`]:[]),...(look?[`還有 ${look} 樣東西沒檢查`]:[]),...(next?[`${eveClock(next)} 還會有新的事件`]:[])]};
 /* 每一頁回傳 [標題, 內容, 按鈕] */
 const EVE_PAGE={
  /* ── 首頁 ── */
