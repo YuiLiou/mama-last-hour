@@ -274,6 +274,7 @@ t('結束後回到首頁', r("!$('title').hidden&&!playing&&eveNow().step"), 'do
     r("bells.length=0;eveNow().round=3;eveNow().late=true;eveNow().tries=1;eveNow().min=28;eveSpend(3);eveBell(28);wait(1)"); t('猜錯重來那一輪，23:30 也會提醒宵夜', r('bells.join()'), '23:30宵夜送到了！'); }
   { const { r } = fresh(); r("first();var bell=(round,late=false)=>{const o=eveNow();o.round=round;o.late=late;o.min=46;eveHour=null;eveBell(44);return eveHour?eveHour.time+eveHour.text:''}"); t('第一輪不提醒安哥拿藥，才不會太早猜到', r('bell(0)'), ''); t('第二、三輪會提醒', r('bell(1)+bell(2)'), '23:45安哥拿藥給呱呱'.repeat(2)); t('排除輪不提醒', r('bell(3,true)'), ''); t('第一次提醒的時候，線索本已經寫了拿藥', r("EVE_BELL_FROM[45]>=EVE_CLUE.flow.r&&EVE_CLUE.flow.t.includes('23:45　安哥拿藥給呱呱')"));
     r("eveNow().round=1;eveNow().late=false;eveNow().min=50;eveBell(40)"); t('一次跨過 23:45 和 23:50，先拿藥再昏睡', r('eveHour.time+eveHour.next.time+eveHour.next.next'), '23:4523:50null'); }
+  { const { r } = fresh(kept({ step: 'vote', round: 3, late: true, got: ['unlock', 'ledger', 'order'] })); r("begin();step(9);var pick=i=>{step(9);btns($('eveBody'))[i].onclick()}"); t('投票時，按鈕上方一直寫著選了誰', r("$('eveNote').textContent"), '錨點：還沒選　共犯：還沒選'); r('pick(0);pick(9+7)'); t('選共犯之後，錨點還看得到', r("$('eveNote').textContent"), '錨點：馬馬　共犯：晉丞'); r("$('eve').close();step(3,false)"); t('不小心關掉，再打開時選好的還在', r("$('eve').open+eveView+$('eveNote').textContent"), 'truevote錨點：馬馬　共犯：晉丞'); }
   { const { r } = fresh(); t('時段的文字夠短，手機放得下一行', r("[...Object.values(EVE_BELL),...Object.values(EVE_BELL_LATE)].filter(s=>s.length>16||/23:/.test(s)).join()"), ''); }
 
   /* ── 位置 ── 每個時段、四輪，人和東西都站得下、按得到 */

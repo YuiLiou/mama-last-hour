@@ -194,7 +194,7 @@ const EVE_STEP={
  late:o=>eveRun(EVE_SCENE.late,()=>{eveSweep(EVE_LATE);eveGet('video','unlock','album','invite');sfx('clue');o.late=true;o.min=Math.max(o.min,EVE_LATE);eveGo('free')}),
  last:()=>eveRun(EVE_SCENE.last,()=>{eveSweep();eveGo('fear')}),fear:()=>evePage('fear'),
  sigh(o){const r=o.fear;if(!r)return eveGo('fear');eveRun([['zirou','你最怕明年發生什麼事？'],[r,EVE_FEAR[r][0]],['zirou',EVE_FEAR[r][1]],[r,EVE_FEAR[r][2]],...EVE_SCENE.sigh],()=>eveGo('vote'))},
- vote:()=>evePage('vote'),proof:()=>evePage('proof'),proof2:()=>evePage('proof2'),
+ vote:()=>eveKeep('vote'),proof:()=>eveKeep('proof'),proof2:()=>eveKeep('proof2'),
  hit:o=>eveRight(o)?eveRun([['lulu',`……沒錯。錨點是${CAST[EVE_ANCHOR].n}，共犯是${CAST[EVE_AID].n}。`],['lulu',eveMarks(o).slice(0,2).every(Boolean)?'證物也對得上。':'只是汝的證物，還證明不了。'],['lulu','那麼，是為什麼？汝只能說一次。']],()=>eveGo('why')):eveGo('half'),
  why:o=>eveRight(o)?evePage('why'):eveGo('half'),
  miss:()=>eveRun(EVE_SCENE.miss,eveWrong),half:()=>eveRun(EVE_SCENE.half,eveWrong),lost:()=>evePage('lost'),
@@ -238,10 +238,12 @@ MENUS.push('eve');
 let eveView='',eveWith='',eveClueAt='',eveFaqAt=0,eveTab='clue',evePick={},eveBack='',eveOpenAt=-9;
 /* 剛跳出來的 0.25 秒內不算，免得連點對話時不小心選到。重畫時記得焦點在第幾顆 */
 function evePage(view,keep){if(!keep&&(eveView!==view||!$('eve').open))evePick={};eveView=view;eveOpenAt=clock;$('eveNote').textContent=view==='table'&&evePick.tell||'';evePaint();if(!$('eve').open)show('eve');$('eve').scrollTop=0;const b=$('eve').querySelectorAll('button:not([disabled])')[0];if(b)b.focus()}
+/* 投票和拿證物時不小心按到返回，視窗會自己再打開，選好的要留著 */
+const eveKeep=view=>evePage(view,eveView===view);
 const eveBtn=(text,fn,cls='alt')=>button(text,()=>{if(clock-eveOpenAt>=.25)fn()},cls),eveShut=(text='關閉',cls='go')=>eveBtn(text,()=>$('eve').close(),cls);
 function evePaint(){const o=eveNow(),spots=()=>[...$('eve').querySelectorAll('button')],was=spots().indexOf(document.activeElement),[title,body,acts]=EVE_PAGE[eveView](o);
  $('eveTitle').textContent=title;const t=$('eveTime');t.hidden=!eveOn();t.textContent=eveOn()?eveClock(o.min):'';$('eveBody').replaceChildren(...body);$('eveActs').replaceChildren(...acts,...(eveOn()&&npcPast&&npcPast.page===eveView+(eveView==='npc'?eveWith:'')&&eveView!=='fin'?[eveBtn('◀ 上一句',()=>{const v=eveView;$('eve').close();npcAgain(()=>evePage(v,true))})]:[]));
- if($('eve').open&&was>=0){const b=spots()[was];if(b&&!b.disabled)b.focus()}}
+ if($('eve').open&&was>=0){const b=spots()[was];if(b&&!b.disabled)b.focus({preventScroll:true})}}
 const eveP=(text,className='')=>el('p',{textContent:text,className}),eveH=text=>el('h3',{textContent:text}),evePaper=(title,text)=>el('div',{className:'evePaper'},...(title?[el('b',{textContent:title})]:[]),el('p',{textContent:text}));
 const eveList=rows=>el('dl',{className:'eveList'},...rows.flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
 const eveStack=(...b)=>el('div',{className:'eveStack'},...b);
@@ -313,7 +315,8 @@ const EVE_PAGE={
  table(o){const q=EVE_TABLE[o.round-1],p=evePick.a;if(o.round===1)return['圓桌討論',[eveP(q.q,'eveQ'),eveChoose('a','',q.pick.map((s,i)=>[i,el('span',{textContent:s})]),'one',evePick.bad)],[eveSend('就是這樣',Number.isInteger(p),()=>eveTable(p)),eveToBook()]];
   return['圓桌討論',[eveP(q.q,'eveQ'),eveFaces('a','','guagua')],[eveSend('我覺得是這個人',!!p,()=>eveTable(p)),eveToBook()]]},
  fear:()=>['你最懷疑誰？',[eveP('紫柔會問那個人：「你最怕明年發生什麼事？」'),eveFaces('a','')],[eveSend('請紫柔問',!!evePick.a,eveDone(()=>{eveNow().fear=evePick.a;eveGo('sigh')})),eveToBook()]],
- vote(){const{who,aid}=evePick,same=who&&who===aid;$('eveNote').textContent=same?'錨點和共犯不能是同一個人。':'';return['投票',[eveFaces('who','誰是錨點？讓時間重來的人'),eveFaces('aid','誰是共犯？在幫忙隱瞞的人')],[eveSend('就是這兩個人',who&&aid&&!same,eveDone(()=>eveVote(evePick.who,evePick.aid))),eveToBook()]]},
+ /* 手機要往下捲才選得到共犯，上面選好的錨點會捲出畫面，所以選了誰一直寫在按鈕上方 */
+ vote(){const{who,aid}=evePick,same=who&&who===aid,name=r=>r?CAST[r].n:'還沒選';$('eveNote').textContent=same?'錨點和共犯不能是同一個人。':`錨點：${name(who)}　共犯：${name(aid)}`;return['投票',[eveFaces('who','誰是錨點？讓時間重來的人'),eveFaces('aid','誰是共犯？在幫忙隱瞞的人')],[eveSend('就是這兩個人',who&&aid&&!same,eveDone(()=>eveVote(evePick.who,evePick.aid))),eveToBook()]]},
  proof:o=>[`為什麼是${CAST[o.vote[0]].n}？`,[eveP('裝記憶卡、寫字條、開平板的，是同一個人。選兩件證物，合起來只剩這個人。','eveQ'),evePicks(eveAnchorPicks(o),2)],[eveSend('就是這兩件',(evePick.ids||[]).length===2,()=>{const ids=evePick.ids;$('eve').close();eveProve(ids)}),eveBtn('重新選人',eveDone(()=>eveGo('vote'))),eveToBook()]],
  proof2(o){const rows=eveAidPicks(o,o.vote[1]),n=CAST[o.vote[1]].n;return[`共犯是${n}？`,[eveP(`選一件，證明${n}早就記得前面幾次。`,'eveQ'),evePicks(rows,1)],[eveSend('就是這一件',(evePick.ids||[]).length===1,()=>{const ids=evePick.ids;$('eve').close();eveProve(ids)}),eveBtn('重新選人',eveDone(()=>eveGo('vote'))),eveToBook()]]},
  why(){const{a,b}=evePick;return[`${CAST[EVE_ANCHOR].n}為什麼這樣做？`,[el('div',{className:'eveTwo'},...EVE_WHY.map((q,i)=>eveChoose('ab'[i],q.q,q.pick.map((s,j)=>[j,el('span',{textContent:s})]),'one')))],[eveSend('這就是原因',Number.isInteger(a)&&Number.isInteger(b),eveDone(()=>eveReason(evePick.a,evePick.b))),eveToBook()]]},
