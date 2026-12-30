@@ -7,7 +7,7 @@
    ・不連網路，進度只留在這支裝置（store 的 eve），關掉網頁再回來會接著玩
    ・流程寫在 step：故事段落（EVE_STEP）在沒有視窗開著時自動往下跑，free 是自由調查 */
 const EVE_ASK_MIN=3,EVE_LOOK_MIN=1,EVE_LATE=35,EVE_LAST=59; /* 問一次、檢查一次過幾分；第四輪幾分開始排除輪；幾分結束 */
-const EVE_BELL={20:'阿甫的無人機起飛了',30:'宵夜送到了！',40:'花醬開始直播洗碗',50:'呱呱睡著了，大家往客廳走'},EVE_BELL_LATE={40:'大家都在客廳，沒有新的字條',50:'呱呱睡著了'}; /* 排除輪大家都在客廳，沒有人能偷偷寫字條 */
+const EVE_BELL={20:'阿甫的無人機起飛了',30:'宵夜送到了！',40:'花醬開始直播洗碗',50:'呱呱昏睡了，大家往客廳走'},EVE_BELL_LATE={40:'大家都在客廳，沒有新的字條',50:'呱呱昏睡了，叫不醒'}; /* 排除輪大家都在客廳，沒有人能偷偷寫字條 */
 const EVE_IDS=[...Object.keys(EVE_CLUE),...EVE_WHO.flatMap(r=>EVE_ASK[r].map(q=>q.id))],EVE_RANKS=['luck','part','near','again','star']; /* 結局由差到好 */
 const EVE_TICKS=EVE_GRID.flatMap(q=>EVE_WHO.map(r=>q.id+'-'+r)); /* 推理表的每一格 */
 
@@ -61,8 +61,9 @@ function evePath([ax,ay],[bx,by]){const from=new Map([[at(bx,by),-1]]),q=[[bx,by
 function eveWalk(dt){for(const m of eveMen()){let left=78*dt;while(m.path.length&&left>0){const[x,y]=m.path[0],dx=(x+.5)*T-m.x,dy=y*T+14-m.y,d=Math.hypot(dx,dy);if(d<=left){m.x+=dx;m.y+=dy;left-=d;m.path.shift();continue}
   m.x+=dx/d*left;m.y+=dy/d*left;left=0;m.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?3:0)}m.walk=m.path.length?m.walk+dt*8:0;
   if(m.gone&&!m.path.length){delete eveCast[m.r];if(Math.hypot(m.x-S.x,m.y-S.y)<100)toast(`${CAST[m.r].n}走得好快，跟丟了`)}}}
-/* 呱呱 23:50 之後睡著，合照時也在睡 */
-const eveAsleep=r=>{const o=eveNow();return r==='guagua'&&(o.step==='photo'||o.step==='back'||o.step==='free'&&o.min>=50)};
+/* 呱呱 23:50 之後睡著，討論和合照時也在睡 */
+const EVE_NAP=50;
+const eveAsleep=r=>{const o=eveNow();return r==='guagua'&&(['act','table','photo','back'].includes(o.step)||o.step==='free'&&o.min>=EVE_NAP)};
 const eveWhere=r=>{const m=eveMen().find(m=>m.r===r);if(!m||m.gone)return'';const p=m.path.at(-1)||[m.x/T|0,m.y/T|0];return ROOMS[look[at(...p)]]?.[0]||'門口'};
 
 /* ───────── 走過去、按按鈕 ───────── */
@@ -101,10 +102,13 @@ function eveBell(was){const o=eveNow(),bell=o.late?EVE_BELL_LATE:EVE_BELL,m=Obje
 /* 時段的橫幅：跟一般小提示分開，才不會被當成普通訊息。有視窗開著就等關掉才出現（看到一半打開視窗也停著等），不用按、照樣可以走動。
    左上角的時間一起亮；茶哥站在畫面上半部時橫幅改放下面，不蓋住自己（專案主人選的樣子，2026-12-29） */
 let eveHour=null;const EVE_HOUR=3.5;
-function eveHourTick(dt){const q=eveHour,box=$('eveHour');if(!q)return;const end=()=>{eveHour=null;box.hidden=true;$('eveBtn').className=''};if(!eveFree()||q.o!==eveNow())return end();if(!calm()||eveNight){if(q.at)q.at+=dt;return}
- if(!q.at){q.at=clock;$('eveHourTime').textContent=q.time;$('eveHourText').textContent=q.text;box.className=(S.y-VY)*scale<innerHeight*.45?'low':'';box.hidden=false;$('eveBtn').className='ring';sfx('bell')}
+/* 茶哥在畫面上半部就放下面。呱呱昏睡的提醒也不能蓋住呱呱要躺的地方，只要放下面不會換成蓋到茶哥 */
+function eveHourLow(q){const y=v=>(v-VY)*scale/innerHeight,me=y(S.y),m=q.time===eveClock(EVE_NAP)&&eveMen().find(m=>m.r==='guagua'),nap=m?y(m.path.length?m.path.at(-1)[1]*T+14:m.y):0;return me<.45||me<.58&&nap>0&&nap<.45}
+function eveHourTick(dt){const q=eveHour,box=$('eveHour');if(!q)return;const end=()=>{eveHour=null;box.hidden=true;$('eveBtn').className=''};if(!eveFree()&&!(q.close&&clock<eveHold)||q.o!==eveNow())return end();if(!calm()||eveNight){if(q.at)q.at+=dt;if(q.close)eveHold+=dt;return}
+ if(!q.at){q.at=clock;$('eveHourTime').textContent=q.time;$('eveHourText').textContent=q.text;box.className=eveHourLow(q)?'low':'';box.hidden=false;$('eveBtn').className='ring';sfx('bell')}
  const d=clock-q.at;if(d>=EVE_HOUR)return end();box.style.opacity=String(clamp(Math.min(d/.2,(EVE_HOUR-d)/.4),0,1))}
-function eveClose(){const o=eveNow();o.min=EVE_LAST;eveGo(o.round===3?o.late?'last':'late':o.round===2&&!o.act?'act':o.round?'table':'photo')}
+/* 這一輪結束。還沒到 23:50 就提早拍合照，也要先提醒呱呱昏睡了，不然會看到呱呱突然躺著；提醒完時間才跳到 23:59 */
+function eveClose(){const o=eveNow(),nap=o.round<3&&o.min<EVE_NAP;o.min=nap?EVE_NAP:EVE_LAST;if(nap){eveHour={o,time:eveClock(EVE_NAP),text:EVE_BELL[EVE_NAP],at:0,close:true};eveHold=clock+EVE_HOUR}eveGo(o.round===3?o.late?'last':'late':o.round===2&&!o.act?'act':o.round?'table':'photo')}
 /* 這一輪還沒看的東西，LuLu 會先收進線索本，所以重要的線索不會錯過。第一輪不收，下一輪還看得到 */
 const eveSweep=(min=EVE_LAST)=>eveGet(...Object.keys(EVE_CLUE).filter(id=>EVE_CLUE[id].r<=eveNow().round&&(EVE_CLUE[id].from||0)<=min));
 
@@ -223,7 +227,7 @@ let eveBtnText='';
 const eveSong=o=>['end','truth','wish','fin','done'].includes(o.step)?'night':['open','danse','danse','presto'][o.round];
 function eveTick(dt){eveNightTick();eveIntroTick();eveHourTick(dt);if(!eveOn())return;const o=eveNow(),m=`${eveRound(o)}　${eveClock(o.min)}　線索本`,aim=EVE_AIM[evePart(o)];if(m+aim!==eveBtnText){eveBtnText=m+aim;$('eveBtn').replaceChildren(el('span',{textContent:m}),el('small',{textContent:aim}))}if(!eveNight||clock-eveNight.at>=EVE_FADE+EVE_SPIN)MUSIC.play(eveSong(o)); /* 時鐘停在 23:00 才換曲，不然會跟倒轉的聲音疊在一起 */
  eveWalk(dt);if(eveAfter&&!npcTalk)eveTold();
- if(eveAfter||eveNight||clock<eveHold||o!==eveNow()||!calm())return;const f=EVE_STEP[o.step];if(f)f(o)}
+ if(eveAfter||eveNight||clock<eveHold||o!==eveNow()||!calm())return;if(['act','table','photo'].includes(o.step))o.min=EVE_LAST;const f=EVE_STEP[o.step];if(f)f(o)}
 $('eveBtn').onclick=()=>{if(calm()&&!eveAfter&&!eveNight)evePage('book')};
 
 /* ───────── 視窗 ───────── */
