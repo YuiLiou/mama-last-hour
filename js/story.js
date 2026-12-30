@@ -140,8 +140,9 @@ const eveIntroAll=q=>clock-q.at>=EVE_FADE+EVE_LEAD+q.total;
 function eveIntroTick(){const q=eveIntro,box=$('eveOpen');if(!q)return;if(q.at<clock&&!box.open){eveIntro=null;if(q.skip)q.skip();return}
  const d=clock-q.at,all=eveIntroAll(q),no=!q.jump||d<EVE_FADE+.6||d>=EVE_FADE+EVE_LEAD+q.jump;if($('eveOpenSkip').hidden!==no)$('eveOpenSkip').hidden=no;[...$('eveOpenText').children].forEach(e=>{const on=(e.base+(d-EVE_FADE-EVE_LEAD>=e.from&&!(e.solo&&d-EVE_FADE-EVE_LEAD>=e.from+e.hold)?' on':'')).trim();if(e.className!==on)e.className=on});const b=$('eveOpenNext');if(all&&b.disabled&&!q.out){b.disabled=false;b.focus({preventScroll:true})}
  box.style.opacity=String(q.out?Math.max(0,1-(clock-q.out)/EVE_WAKE):Math.min(1,d/EVE_FADE));if(q.out&&clock-q.out>=EVE_WAKE){eveIntro=null;box.close()}}
-/* 黑畫面點一下或按空白鍵：字還沒出完就直接出完，人物介紹是換下一個人。都出完了，空白鍵等於按下面的按鈕，點畫面沒有作用。剛換頁的一瞬間不算，按著不放也不算，才不會連按就漏看。回傳 true 代表這一下已經用掉了 */
-function eveRush(){const q=eveIntro;if(!q||q.out||eveIntroAll(q)||clock-q.at<EVE_FADE+.3)return;const d=clock-q.at-EVE_FADE-EVE_LEAD,now=[...$('eveOpenText').children].find(e=>e.solo&&d<e.from+e.hold);q.at-=(now?d<now.from?now.from:now.from+now.hold:q.total)-d;eveIntroTick()}
+/* 黑畫面點一下或按空白鍵：字還沒出完就直接出完。人物介紹是第一下讓這個人的字全部出來，再一下才換人（專案主人要的）；已經看得到全部的字，就直接換人。都出完了，空白鍵等於按下面的按鈕，點畫面沒有作用。剛換頁的一瞬間不算，按著不放也不算，才不會連按就漏看。回傳 true 代表這一下已經用掉了 */
+function eveRush(){const q=eveIntro;if(!q||q.out||eveIntroAll(q)||clock-q.at<EVE_FADE+.3)return;const d=clock-q.at-EVE_FADE-EVE_LEAD,now=[...$('eveOpenText').children].find(e=>e.solo&&d<e.from+e.hold);if(now&&d>=now.from&&d-now.from<EVE_MUG_SAY&&!now.base.includes('full')){now.base+=' full';return eveIntroTick()}
+ q.at-=(now?d<now.from?now.from:now.from+now.hold:q.total)-d;eveIntroTick()}
 /* 點完字全部出來，按鈕可能剛好冒在手指下面，所以 0.3 秒內不能按 */
 $('eveOpen').onclick=e=>{if(e.target===$('eveOpenNext')||e.target===$('eveOpenSkip'))return;const q=eveIntro,was=q&&eveIntroAll(q);eveRush();if(q&&!was&&eveIntroAll(q))q.tap=clock};
 let eveKeyUp=false; /* 這一下已經用掉了，放開時不要再按到剛出現的按鈕 */
@@ -160,7 +161,7 @@ const eveTellYou=dark=>eveCurtain({name:'你是誰',time:'',rows:eveRows(EVE_TEL
 const eveTellGoal=dark=>{eveShown='card'+eveNow().lap;eveCurtain({name:'要查出三件事',time:'',rows:[...eveRows([EVE_TELL.goal]),...EVE_GOAL.map(([a,b])=>el('div',{className:'eveGoal'},el('b',{textContent:a}),el('span',{textContent:b}))),...eveRows([EVE_TELL.care])],gap:EVE_LINE,go:'開始調查',cls:'eveTell',dark})};
 const eveTellLetter=dark=>{eveShown='env'+eveNow().lap;eveCurtain({name:'信封一',time:'',rows:[el('h2',{textContent:'信封一'}),...eveRows([...EVE_ENVELOPE[0].split(/(?<=。)|\n+/).filter(s=>s.trim()),EVE_TELL.letter],-1)],gap:EVE_LINE,go:'收好了',cls:'eveTell eveLetter',dark})};
 /* 開頭第二頁：像指認嫌疑人，一次一個。先是黑影，亮了才看到臉，再浮出一句話（EVE_SUSPECT）。最後九個人排在一起。稱號用 EVE_ALIAS，一個人一個 */
-const EVE_MUG=3.2;
+const EVE_MUG=3.2,EVE_MUG_SAY=1.8; /* 每個人停幾秒；名字和那句話浮完要幾秒，跟 css 的 .eveMug.on 一樣 */
 const eveMug=(r,i)=>Object.assign(el('div',{className:'eveMug'},el('small',{textContent:`嫌疑人 ${i+1}／${EVE_WHO.length}`}),el('i',{},faceOf(r)),el('div',{},el('b',{textContent:CAST[r].n}),el('span',{textContent:EVE_ALIAS[r]}),el('q',{textContent:EVE_SUSPECT[r]}))),{hold:EVE_MUG,solo:true});
 const eveWhoIsWho=()=>eveCurtain({name:'人物介紹',time:'',rows:[el('h2',{textContent:'今晚在民宿的人'}),...EVE_WHO.map(eveMug),
  el('div',{className:'eveLineup'},el('div',{},...EVE_WHO.map(r=>el('div',{},faceOf(r),el('b',{textContent:CAST[r].n})))),el('p',{className:'eveKey',textContent:EVE_LINEUP}))],gap:EVE_LINE,go:'你是誰？',cls:'eveMeet',jump:EVE_WHO.length+1,dark:true,skip:()=>eveGo('card'),after:eveTurn('card')});
