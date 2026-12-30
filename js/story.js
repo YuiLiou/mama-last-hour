@@ -286,6 +286,10 @@ const eveAskList=(r,all)=>{const one=q=>{const b=eveBtn(q.q,()=>eveAsk(r,q));if(
  return eveStack(...(eveNow().round?[...cap('重點',...key.map(one)),...cap('閒聊，不花時間',...chat.map(one))]:all.map(one)))};
 /* 這一輪都查完了，LuLu 說接下來要做什麼，不要再叫玩家去問話 */
 const eveReady=o=>!o.round?'都聊得差不多了。準備好，就拍大合照。':'重點都查得差不多了。'+(o.round===3?'準備好，就開始排除輪。':o.round===2&&!o.act?'先決定要改變今晚的哪一件事。':'準備好，就拍合照。');
+/* 這一輪還缺什麼才能拍合照（專案主人要的：沒調查完不能直接跳到合照）。空的就是可以拍。閒聊不算；現在沒事做、但晚一點還有新的事，也要等到。
+   不會卡住：一定還有人可以問、東西可以看，或可以等；時間走到 23:59 還是會自己拍 */
+const eveLack=()=>{const ask=EVE_WHO.filter(r=>!eveAsleep(r)&&!eveAway(r)&&eveKeys(r).length).map(r=>CAST[r].n),look=eveThings().filter(q=>q.mark).length,next=eveNext();
+ return[...(ask.length?[`還有話沒問：${ask.join('、')}`]:[]),...(look?[`還有 ${look} 樣東西沒檢查`]:[]),...(next?[`${eveClock(next)} 還會有新的事`]:[])]};
 /* 每一頁回傳 [標題, 內容, 按鈕] */
 const EVE_PAGE={
  /* ── 首頁 ── */
@@ -298,9 +302,10 @@ const EVE_PAGE={
    ...eveTips(o,all)],[eveShut('先走了','alt')]]},
  clue:()=>{const q=EVE_CLUE[eveClueAt];return[q.n,[evePaper('',q.t)],[eveShut('記下來')]]},
  lens:()=>['茶哥的相機',[evePaper('信封三',EVE_ENVELOPE[2])],[eveShut()]],
- shoot:o=>!o.round?['大合照',[eveP(`現在是 ${eveClock(o.min)}。拍完合照，就等著一起倒數了。`),eveP('還想跟誰聊聊，就先不要拍。','hint')],[eveBtn('喊大家合照',eveDone(eveClose),'go'),eveShut('再聊一下','alt')]]
-  :['大合照',[eveP(o.round===2&&!o.act?'還沒決定要改變哪一件事。拍完合照，這一輪就結束了。':`現在是 ${eveClock(o.min)}。拍完合照，這一輪就結束了。`),eveP('沒看的東西會收進線索本，沒問的話下一輪還能問。','hint')],[eveBtn('喊大家合照',eveDone(eveClose),'go'),eveShut('再調查一下','alt')]],
- lulu:o=>{const none=eveNoMore(),next=none?eveNext():0;return['LuLu',[eveP(next?'現在沒有新的重點可以查。可以等一下，或往下走。':none&&!o.late?eveReady(o):!o.round?'23:59 拍大合照。在那之前，先去跟大家聊聊。':o.round<3?`${eveRound(o)}，今晚第 ${o.lap} 次。23:59 之前，去問清楚。`:o.late?'排除輪開始了。準備好，就來投票。':`第四輪，今晚第 ${o.lap} 次。23:35 開始排除輪。`),eveP('現在要想的：'+EVE_AIM[evePart(o)],'eveQ'),eveStack(...(next?[eveBtn(`等到 ${eveClock(next)}`,eveDone(()=>eveWait(next)))]:[]),...(o.round===2?[Object.assign(eveBtn(o.act?`一起行動：${o.act[0]}`:'一起行動：改變今晚的一件事',()=>evePage('act'),'go'),{disabled:!!o.act})]:[]),
+ shoot(o){const lack=eveLack(),next=eveNoMore()?eveNext():0;if(lack.length)return['大合照',[eveP('還沒調查完，先不能拍合照。','eveQ'),el('ul',{className:'eveMatch'},...lack.map(textContent=>el('li',{textContent})))],[...(next?[eveBtn(`等到 ${eveClock(next)}`,eveDone(()=>eveWait(next)),'go')]:[]),eveShut('繼續調查',next?'alt':'go')]];
+  return!o.round?['大合照',[eveP(`現在是 ${eveClock(o.min)}。拍完合照，就等著一起倒數了。`),eveP('還想跟誰聊聊，就先不要拍。','hint')],[eveBtn('喊大家合照',eveDone(eveClose),'go'),eveShut('再聊一下','alt')]]
+  :['大合照',[eveP(o.round===2&&!o.act?'還沒決定要改變哪一件事。拍完合照，這一輪就結束了。':`現在是 ${eveClock(o.min)}。拍完合照，這一輪就結束了。`),eveP('沒看的東西會收進線索本，沒問的話下一輪還能問。','hint')],[eveBtn('喊大家合照',eveDone(eveClose),'go'),eveShut('再調查一下','alt')]]},
+ lulu:o=>{const none=eveNoMore(),next=none?eveNext():0;return['LuLu',[eveP(next?'現在沒有新的重點可以查。'+(o.round<3?'等一下吧，晚一點還有。':'可以等一下，或往下走。'):none&&!o.late?eveReady(o):!o.round?'23:59 拍大合照。在那之前，先去跟大家聊聊。':o.round<3?`${eveRound(o)}，今晚第 ${o.lap} 次。23:59 之前，去問清楚。`:o.late?'排除輪開始了。準備好，就來投票。':`第四輪，今晚第 ${o.lap} 次。23:35 開始排除輪。`),eveP('現在要想的：'+EVE_AIM[evePart(o)],'eveQ'),eveStack(...(next?[eveBtn(`等到 ${eveClock(next)}`,eveDone(()=>eveWait(next)))]:[]),...(o.round===2?[Object.assign(eveBtn(o.act?`一起行動：${o.act[0]}`:'一起行動：改變今晚的一件事',()=>evePage('act'),'go'),{disabled:!!o.act})]:[]),
    ...(o.round<3?[eveBtn(o.round?'結束這一輪，拍合照':'可以拍合照了',()=>evePage('shoot'))]:o.late?[eveBtn('我想好了，開始投票',eveDone(eveClose),'go')]:[eveBtn('不等了，開始排除輪',eveDone(()=>eveGo('late')),'go')]),
    eveBtn('給我一點提示',eveHint),...(o.round?[eveBtn('我有問題',()=>evePage('faq'))]:[]))],[eveShut('回去調查'),eveBtn('先離開',()=>evePage('quit'))]]},
  faq:()=>['問 LuLu',[eveStack(...EVE_FAQ.map(([q],i)=>eveBtn(q,()=>{eveFaqAt=i;evePage('answer')})))],[eveBtn('回上一頁',()=>evePage('lulu'),'go')]],
