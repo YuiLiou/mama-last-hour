@@ -7,7 +7,8 @@
    ・不連網路，進度只留在這支裝置（store 的 eve），關掉網頁再回來會接著玩
    ・流程寫在 step：故事段落（EVE_STEP）在沒有視窗開著時自動往下跑，free 是自由調查 */
 const EVE_ASK_MIN=3,EVE_LOOK_MIN=1,EVE_LATE=35,EVE_LAST=59; /* 問一次、檢查一次過幾分；第四輪幾分開始排除輪；幾分結束 */
-const EVE_BELL={20:'阿甫的無人機起飛了',30:'宵夜送到了！',40:'花醬開始直播洗碗',50:'呱呱昏睡了，大家往客廳走'},EVE_BELL_LATE={30:'宵夜送到了！',40:'大家都在客廳，沒有新的字條',50:'呱呱昏睡了，叫不醒'}; /* 排除輪大家都在客廳，沒有人能偷偷寫字條。30 只有猜錯重來那一輪會用到，那時候從頭就是排除輪 */
+const EVE_BELL={20:'阿甫的無人機起飛了',30:'宵夜送到了！',40:'花醬開始直播洗碗',45:'安哥拿藥給呱呱',50:'呱呱昏睡了，大家往客廳走'},EVE_BELL_LATE={30:'宵夜送到了！',40:'大家都在客廳，沒有新的字條',50:'呱呱昏睡了，叫不醒'}; /* 排除輪大家都在客廳，沒有人能偷偷寫字條。30 只有猜錯重來那一輪會用到，那時候從頭就是排除輪 */
+const EVE_BELL_FROM={45:1}; /* 第幾輪才開始提醒。第一輪不說拿藥，不然緊接著呱呱昏睡，等於直接說出是藥；第二輪起「今晚流程」本來就寫了 */
 const EVE_IDS=[...Object.keys(EVE_CLUE),...EVE_WHO.flatMap(r=>EVE_ASK[r].map(q=>q.id))],EVE_RANKS=['luck','part','near','again','star']; /* 結局由差到好 */
 const EVE_TICKS=EVE_GRID.flatMap(q=>EVE_WHO.map(r=>q.id+'-'+r)); /* 推理表的每一格 */
 
@@ -99,7 +100,7 @@ function eveLook(id){if(!eveFree()||!calm())return;if(id==='camera')return evePa
 /* 時間往前走。到了就換下一段：第四輪先進排除輪，其他的收尾 */
 function eveSpend(n){const o=eveNow();o.min=Math.min(EVE_LAST,o.min+n);if(o.round===3&&!o.late&&o.min>=EVE_LATE)o.step='late';else if(o.min>=EVE_LAST)eveClose();eveSave()}
 /* 一次跨過好幾個時段（例如從 23:26 等到 23:40），照順序一則一則出現，不會漏掉宵夜 */
-function eveBell(was){const o=eveNow(),bell=o.late?EVE_BELL_LATE:EVE_BELL,list=Object.keys(bell).filter(m=>was<m&&o.min>=m);if(list.length)eveHour=list.reduceRight((next,m)=>({o,time:eveClock(+m),text:bell[m],at:0,next}),null);return!!list.length}
+function eveBell(was){const o=eveNow(),bell=o.late?EVE_BELL_LATE:EVE_BELL,list=Object.keys(bell).filter(m=>was<m&&o.min>=m&&o.round>=(EVE_BELL_FROM[m]||0));if(list.length)eveHour=list.reduceRight((next,m)=>({o,time:eveClock(+m),text:bell[m],at:0,next}),null);return!!list.length}
 /* 時段的橫幅：跟一般小提示分開，才不會被當成普通訊息。有視窗開著就等關掉才出現（看到一半打開視窗也停著等），不用按、照樣可以走動。
    左上角的時間一起亮；茶哥站在畫面上半部時橫幅改放下面，不蓋住自己（專案主人選的樣子，2026-12-29） */
 let eveHour=null;const EVE_HOUR=3.5;
