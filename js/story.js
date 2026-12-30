@@ -7,7 +7,7 @@
    ・不連網路，進度只留在這支裝置（store 的 eve），關掉網頁再回來會接著玩
    ・流程寫在 step：故事段落（EVE_STEP）在沒有視窗開著時自動往下跑，free 是自由調查 */
 const EVE_ASK_MIN=3,EVE_LOOK_MIN=1,EVE_LATE=35,EVE_LAST=59; /* 問一次、檢查一次過幾分；第四輪幾分開始排除輪；幾分結束 */
-const EVE_BELL={20:'阿甫的無人機起飛了',30:'宵夜送到了！',40:'花醬開始直播洗碗',50:'呱呱昏睡了，大家往客廳走'},EVE_BELL_LATE={40:'大家都在客廳，沒有新的字條',50:'呱呱昏睡了，叫不醒'}; /* 排除輪大家都在客廳，沒有人能偷偷寫字條 */
+const EVE_BELL={20:'阿甫的無人機起飛了',30:'宵夜送到了！',40:'花醬開始直播洗碗',50:'呱呱昏睡了，大家往客廳走'},EVE_BELL_LATE={30:'宵夜送到了！',40:'大家都在客廳，沒有新的字條',50:'呱呱昏睡了，叫不醒'}; /* 排除輪大家都在客廳，沒有人能偷偷寫字條。30 只有猜錯重來那一輪會用到，那時候從頭就是排除輪 */
 const EVE_IDS=[...Object.keys(EVE_CLUE),...EVE_WHO.flatMap(r=>EVE_ASK[r].map(q=>q.id))],EVE_RANKS=['luck','part','near','again','star']; /* 結局由差到好 */
 const EVE_TICKS=EVE_GRID.flatMap(q=>EVE_WHO.map(r=>q.id+'-'+r)); /* 推理表的每一格 */
 
@@ -98,7 +98,8 @@ function eveLook(id){if(!eveFree()||!calm())return;if(id==='camera')return evePa
  const was=eveNow().min;eveClueAt=id;if(!eveHas(id)){eveGet(id);sfx('clue');eveSpend(EVE_LOOK_MIN);eveBell(was)}evePage('clue')}
 /* 時間往前走。到了就換下一段：第四輪先進排除輪，其他的收尾 */
 function eveSpend(n){const o=eveNow();o.min=Math.min(EVE_LAST,o.min+n);if(o.round===3&&!o.late&&o.min>=EVE_LATE)o.step='late';else if(o.min>=EVE_LAST)eveClose();eveSave()}
-function eveBell(was){const o=eveNow(),bell=o.late?EVE_BELL_LATE:EVE_BELL,m=Object.keys(bell).findLast(m=>was<m&&o.min>=m);if(m)eveHour={o,time:eveClock(+m),text:bell[m],at:0};return!!m}
+/* 一次跨過好幾個時段（例如從 23:26 等到 23:40），照順序一則一則出現，不會漏掉宵夜 */
+function eveBell(was){const o=eveNow(),bell=o.late?EVE_BELL_LATE:EVE_BELL,list=Object.keys(bell).filter(m=>was<m&&o.min>=m);if(list.length)eveHour=list.reduceRight((next,m)=>({o,time:eveClock(+m),text:bell[m],at:0,next}),null);return!!list.length}
 /* 時段的橫幅：跟一般小提示分開，才不會被當成普通訊息。有視窗開著就等關掉才出現（看到一半打開視窗也停著等），不用按、照樣可以走動。
    左上角的時間一起亮；茶哥站在畫面上半部時橫幅改放下面，不蓋住自己（專案主人選的樣子，2026-12-29） */
 let eveHour=null;const EVE_HOUR=3.5;
@@ -106,7 +107,7 @@ let eveHour=null;const EVE_HOUR=3.5;
 function eveHourLow(q){const y=v=>(v-VY)*scale/innerHeight,me=y(S.y),m=q.time===eveClock(EVE_NAP)&&eveMen().find(m=>m.r==='guagua'),nap=m?y(m.path.length?m.path.at(-1)[1]*T+14:m.y):0;return me<.45||me<.58&&nap>0&&nap<.45}
 function eveHourTick(dt){const q=eveHour,box=$('eveHour');if(!q)return;const end=()=>{eveHour=null;box.hidden=true;$('eveBtn').className=''};if(!eveFree()&&!(q.close&&clock<eveHold)||q.o!==eveNow())return end();if(!calm()||eveNight){if(q.at)q.at+=dt;if(q.close)eveHold+=dt;return}
  if(!q.at){q.at=clock;$('eveHourTime').textContent=q.time;$('eveHourText').textContent=q.text;box.className=eveHourLow(q)?'low':'';box.hidden=false;$('eveBtn').className='ring';sfx('bell')}
- const d=clock-q.at;if(d>=EVE_HOUR)return end();box.style.opacity=String(clamp(Math.min(d/.2,(EVE_HOUR-d)/.4),0,1))}
+ const d=clock-q.at;if(d>=EVE_HOUR){end();eveHour=q.next||null;return}box.style.opacity=String(clamp(Math.min(d/.2,(EVE_HOUR-d)/.4),0,1))}
 /* 這一輪結束。還沒到 23:50 就提早拍合照，也要先提醒呱呱昏睡了，不然會看到呱呱突然躺著；提醒完時間才跳到 23:59 */
 function eveClose(){const o=eveNow(),nap=o.round<3&&o.min<EVE_NAP;o.min=nap?EVE_NAP:EVE_LAST;if(nap){eveHour={o,time:eveClock(EVE_NAP),text:EVE_BELL[EVE_NAP],at:0,close:true};eveHold=clock+EVE_HOUR}eveGo(o.round===3?o.late?'last':'late':o.round===2&&!o.act?'act':o.round?'table':'photo')}
 /* 這一輪還沒看的東西，LuLu 會先收進線索本，所以重要的線索不會錯過。第一輪不收，下一輪還看得到 */
