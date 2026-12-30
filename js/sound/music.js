@@ -22,7 +22,7 @@ const MUSIC=(()=>{
 
  /* ── 開始和暫停 ── */
  function build(){const A=Audio();if(!A)return false;
-  try{window.navigator.audioSession.type='ambient'}catch{} /* iPhone：不打斷自己在聽的音樂，也跟著靜音鍵 */
+  try{window.navigator.audioSession.type='playback'}catch{} /* iPhone 靜音時也要有聲音（專案主人決定的，2026-12-30）。代價是會停掉自己在聽的音樂 */
   try{ctx=new A({latencyHint:'playback'})}catch{try{ctx=new A()}catch{return false}}
   level=ctx.createGain();level.gain.value=0;level.connect(ctx.destination);seen=-1;still=0;enter();ctx.onstatechange=sync;return true}
  function tick(){if(!ctx||!want()||ctx.state!=='running')return;

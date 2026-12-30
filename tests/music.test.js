@@ -54,7 +54,8 @@ for (const q of songs) {
   w.AudioContext = class { constructor() { this.state = 'suspended'; this.currentTime = 0; this.sampleRate = 44100; this.destination = new Node; } createGain() { return new Node; } createBiquadFilter() { return new Node; } createDelay() { return new Node; } createOscillator() { return new Node; } createBufferSource() { return new Node; } createBuffer(a, n) { const d = new Float32Array(n); return { getChannelData: () => d }; } createPeriodicWave() { return {}; } async resume() { this.state = 'running'; this.onstatechange?.(); } async suspend() { this.state = 'suspended'; } };
   w.setInterval = f => { w.beat = f; return 7; }; w.clearInterval = () => {}; w.setTimeout = f => { (w.later ??= []).push(f); return 8; };
   const id = () => r('MUSIC.state.deck.score.id'), poke = async () => { for (const f of g.events.pointerup) f({ target: {} }); await null; await null; };
-  await poke(); t('停在首頁沒有聲音', log.length + String(r('MUSIC.state.timer')), '0false');
+  const session = {}; r('window').navigator = { audioSession: session };
+  await poke(); t('iPhone 靜音時也有聲音', session.type, 'playback'); t('停在首頁沒有聲音', log.length + String(r('MUSIC.state.timer')), '0false');
   r('eveBegin(true)'); t('進場前就選好，不會先漏出調查那首', id(), 'open'); r('step(1)'); await poke(); t('按開始就放開頭那首', id() + r('MUSIC.state.timer'), 'opentrue');
   const q = songs.find(q => q.id === 'open'); t('從第一個音放起', log.length > 0 && log.every((o, i) => o.beat || Math.abs(o.f - q.ev[i].f) < .01)); t('一開始就有時鐘滴答聲', q.ev[0].part === 'beat' || q.ev.some(e => e.at === 0 && e.hit === 'w'));
   r("eveNow().step='env';step(1)"); t('拆信封時還是同一首', id(), 'open');
