@@ -9,7 +9,9 @@ const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]); t('id 不重�
 t('用到的元素都在 index.html', [...new Set([...all.matchAll(/\$\('([A-Za-z]+)'\)/g)].map(m => m[1]))].filter(id => !ids.includes(id)).join(), '');
 /* 所有檔案共用同一個全域空間，同名的函式會默默蓋掉前一個 */
 const names = [...all.matchAll(/^(?:async )?(?:function|const|let) ([A-Za-z_$][\w$]*)/gm)].map(m => m[1]); t('名字不重複', names.filter((k, i) => names.indexOf(k) !== i).join(), '');
-t('不連網路', /\bfetch\(|XMLHttpRequest|EventSource|WebSocket|sendBeacon|https?:\/\//.test(all + html), false); t('沒有外部檔案', [...html.matchAll(/(?:src|href)="([^"]+)"/g)].some(m => /^(https?:)?\/\//.test(m[1])), false);
+/* 只放行一行 Cloudflare 網站統計，其他外部連線都不行 */
+const own = html.replace(/<script type="module" src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js" data-cf-beacon='\{"token": "\w+"\}'><\/script>/, '');
+t('不連網路', /\bfetch\(|XMLHttpRequest|EventSource|WebSocket|sendBeacon|https?:\/\//.test(all + own), false); t('沒有外部檔案', [...own.matchAll(/(?:src|href)="([^"]+)"/g)].some(m => /^(https?:)?\/\//.test(m[1])), false);
 t('不用 innerHTML', /innerHTML|insertAdjacentHTML/.test(all), false);
 t('圖片都在', ['', 'face/'].flatMap(d => ['kucha', 'mama', 'gage', 'alu', 'zirou', 'ange', 'huajiang', 'lulu', 'guagua', 'jincheng', 'afu'].map(r => `images/pixel/${d}${r}.png`)).filter(f => !fs.existsSync(path.join(ROOT, f))).join(), '');
 /* 版本號要嘛都沒有，要嘛都是最新的（npm run stamp） */
